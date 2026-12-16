@@ -61,18 +61,23 @@ import {
   Clock,
   Lightbulb,
   Heart,
+  ChefHat,
+  ExternalLink,
+  CheckSquare,
 } from 'lucide-react';
 
 // ============================================================================
 // FIREBASE INITIALISATIE (WERKT IN GEMINI PREVIEW ÉN OP VERCEL)
 // ============================================================================
 function resolveFirebaseConfig() {
+  // 1. Gemini Canvas preview omgeving
   if (typeof __firebase_config !== 'undefined' && __firebase_config) {
     return typeof __firebase_config === 'string'
       ? JSON.parse(__firebase_config)
       : __firebase_config;
   }
 
+  // 2. Vercel / Vite omgevingsvariabelen
   try {
     const env =
       typeof import.meta !== 'undefined' && import.meta.env
@@ -179,6 +184,15 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Pureer de wortel, courgette en paprika glad door de tomatensaus: nul zichtbare stukjes, wel volop groente voor 2 volwassenen en 2 kinderen.',
     note: 'Volkoren spaghetti met fluweelzachte groentesaus (2 volw. + 2 kids)',
+    steps: [
+      'Snijd de winterpeen, courgette en rode paprika in kleine stukjes.',
+      'Breng een ruime pan water aan de kook en kook de volkoren spaghetti in circa 9 minuten beetgaar.',
+      'Verhit een scheutje olijfolie in een hapjespan en rul het rundergehakt in 4 minuten rul en bruin.',
+      'Voeg de wortel, courgette en paprika toe aan het gehakt en bak 5 minuten mee.',
+      'Schenk de passata erbij, breng zachtjes aan de kook en laat 8 minuten pruttelen tot de groenten zacht zijn.',
+      'Pureer de saus met een staafmixer helemaal glad (eventueel een paar lepels gehakt vooraf apart houden of mee pureren voor extra zachte textuur).',
+      'Serveer de spaghetti met de fluweelzachte groentesaus en geraspte jong belegen kaas.',
+    ],
     ingredients: [
       { name: 'Volkoren spaghetti', quantity: '400 gram', aisle: 'voorraadkast' },
       { name: 'Mager rundergehakt', quantity: '350 gram', aisle: 'overig' },
@@ -206,6 +220,14 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Door de broccoli en courgette mee te koken en glad te blenden met zuivelspread ontstaat een milde, romige saus.',
     note: 'Volkoren fusilli met zachte groene roomsaus (2 volw. + 2 kids)',
+    steps: [
+      'Snijd de broccoli in kleine roosjes en de courgette in blokjes.',
+      'Kook de volkoren fusilli volgens de verpakking in circa 9 minuten gaar. Voeg de laatste 5 minuten de broccoli en courgette toe aan dezelfde pan.',
+      'Verhit ondertussen een scheutje olijfolie in een koekenpan en bak de kipfiletblokjes in 6 minuten goudbruin en gaar.',
+      'Schep een kopje kookvocht uit de pastapan en giet de pasta en groenten daarna af.',
+      'Doe de broccoli en courgette samen met de zuivelspread en een scheutje kookvocht in een hoge maatbeker en pureer tot een gladde, romige saus.',
+      'Meng de groene roomsaus door de fusilli, schep de kipfilet erdoor en bestrooi met Parmezaanse kaas.',
+    ],
     ingredients: [
       { name: 'Volkoren fusilli', quantity: '400 gram', aisle: 'voorraadkast' },
       { name: 'Broccoli', quantity: '1 stronk (500 gram)', aisle: 'groente-fruit' },
@@ -232,6 +254,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Zet alle toppings in losse schaaltjes op tafel; met 1 pak (6 stuks) hebben jullie 2 wraps per volwassene en 1 per kind.',
     note: 'Volkoren tortilla’s met milde kip & bakjes groenten (2 volw. + 2 kids)',
+    steps: [
+      'Snijd de kipfilet in smalle reepjes en bestrooi met het milde paprikapoeder en een snufje zout.',
+      'Bak de kipreepjes in een koekenpan met een beetje olie in 6 tot 7 minuten gaar en goudbruin.',
+      'Snijd de komkommer in blokjes, halveer de cherrytomaten en laat de maïs uitlekken.',
+      'Zet de komkommer, cherrytomaten, maïs, kip en geraspte kaas in losse schaaltjes op tafel.',
+      'Verwarm de volkoren wraps 30 seconden in de magnetron of kort in een droge koekenpan en laat iedereen zijn eigen wrap vullen.',
+    ],
     ingredients: [
       { name: 'Volkoren wraps', quantity: '1 pak (6 stuks)', aisle: 'bakkerij' },
       { name: 'Kipfilet', quantity: '350 gram', aisle: 'overig' },
@@ -255,6 +284,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Alles gaart in één pan waardoor de pasta het milde tomatenvocht opneemt. Doperwtjes geven een lichtzoete smaak.',
     note: 'Weinig afwas en zachte, vertrouwde smaken (2 volw. + 2 kids)',
+    steps: [
+      'Snipper de ui fijn en los 1 groentebouillonblokje op in 750 ml heet water.',
+      'Verhit een beetje olie in een ruime hapjespan en bak de ui met het rundergehakt in 5 minuten rul.',
+      'Voeg de ongekookte volkoren penne, de tomatenblokjes en de warme groentebouillon toe.',
+      'Breng aan de kook, zet het vuur laag en laat met de deksel op de pan 10 minuten zachtjes pruttelen (roer tussendoor even door).',
+      'Roer de diepvries doperwten erdoor en laat nog 3 minuten meegaren tot de pasta beetgaar en smeuïg is.',
+    ],
     ingredients: [
       { name: 'Volkoren penne', quantity: '400 gram', aisle: 'voorraadkast' },
       { name: 'Mager rundergehakt', quantity: '350 gram', aisle: 'overig' },
@@ -277,6 +313,14 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Fijngeraspte courgette smelt vrijwel onzichtbaar weg in de romige kaassaus; kinderen herkennen vooral de mac & cheese.',
     note: 'Smeuïge volkoren macaroni met verborgen courgette (2 volw. + 2 kids)',
+    steps: [
+      'Kook de volkoren macaroni volgens de aanwijzingen op de verpakking in circa 8 minuten gaar en giet af.',
+      'Rasp de courgette heel fijn en halveer de cherrytomaten voor erbij.',
+      'Smelt een klontje boter of scheutje olie in een steelpan, roer 2 eetlepels bloem erdoor en bak 1 minuut al roerend.',
+      'Schenk scheutje voor scheutje de halfvolle melk erbij en klop met een garde tot een gladde, dikke saus.',
+      'Roer de fijngeraspte courgette en geraspte kaas door de warme saus tot de kaas is gesmolten.',
+      'Meng de kaassaus door de macaroni en serveer met de cherrytomaten.',
+    ],
     ingredients: [
       {
         name: 'Volkoren macaroni',
@@ -303,6 +347,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Een "broodzakje" voelt als feesteten; 1 pak (6 pita’s) is precies goed voor 2 per volwassene en 1 per dochter.',
     note: 'Snelle volkoren pita’s met frisse kruidenyoghurt (2 volw. + 2 kids)',
+    steps: [
+      'Verwarm de oven of broodrooster voor en bak de volkoren pitabroodjes in 5 tot 6 minuten goudbruin.',
+      'Snijd de kipfilet in kleine blokjes en bak ze in een koekenpan in 6 minuten gaar en lichtbruin.',
+      'Snijd de komkommer en rode paprika in kleine stukjes en doe ze samen met de ijsbergsla in schaaltjes.',
+      'Roer de Griekse yoghurt los met een snufje zout en eventueel wat gedroogde of verse kruiden.',
+      'Snijd de warme pita’s open en laat iedereen aan tafel zijn eigen broodje vullen.',
+    ],
     ingredients: [
       { name: 'Volkoren pitabroodjes', quantity: '1 pak (6 stuks)', aisle: 'bakkerij' },
       { name: 'Kipfilet', quantity: '350 gram', aisle: 'overig' },
@@ -321,6 +372,14 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Orzo lijkt op rijst maar is zachte pasta — ideaal voor kinderen die niet van losse rijstkorrels houden.',
     note: 'Eenpans-orzo met zachte roomkaas en zoete erwtjes (2 volw. + 2 kids)',
+    steps: [
+      'Los 1 groentebouillonblokje op in 700 ml heet water.',
+      'Verhit een scheutje olie in een hapjespan en bak de kipfiletblokjes in 4 minuten rondom bruin.',
+      'Voeg de droge orzo toe aan de kip, bak 1 minuut mee en schenk daarna de groentebouillon erbij.',
+      'Laat de orzo op laag vuur in circa 9 minuten zachtjes gaar koken; roer regelmatig zodat niets aanzet.',
+      'Schep de laatste 3 minuten de diepvries doperwten en verse bladspinazie erdoor tot de spinazie slinkt.',
+      'Roer tot slot de zuivelspread door de pan voor een heerlijk romige saus.',
+    ],
     ingredients: [
       { name: 'Orzo (Griekse pasta)', quantity: '350 gram', aisle: 'voorraadkast' },
       { name: 'Kipfilet blokjes', quantity: '350 gram', aisle: 'overig' },
@@ -343,6 +402,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Door broccoli fijn mee te stampen met een scheutje melk en geraspte kaas wordt de smaak heel zacht; 1 pakje van 4 kipworstjes past precies.',
     note: 'Hollandse gezinsstamppot zonder scherpe smaken (2 volw. + 2 kids)',
+    steps: [
+      'Schil de kruimige aardappelen, snijd ze in gelijke stukken en verdeel de broccoli in kleine roosjes.',
+      'Kook de aardappelen in een ruime pan met water in 15 minuten gaar; voeg de laatste 6 minuten de broccoliroosjes toe.',
+      'Verhit ondertussen een klontje boter of olie in een koekenpan en bak de 4 kipworstjes op middelhoog vuur in 10 tot 12 minuten rondom bruin.',
+      'Giet de aardappelen en broccoli af en laat 1 minuut uitstomen.',
+      'Stamp alles fijn met een scheutje warme melk en roer de geraspte jong belegen kaas erdoor tot een smeuïge stamppot.',
+    ],
     ingredients: [
       {
         name: 'Kruimige aardappelen',
@@ -368,6 +434,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Flespompoen maakt tomatensoep van nature zoeter en romiger zonder room, en je pureert alle groenten helemaal glad.',
     note: 'Gladde groentesoep met soepballetjes & stokbrood (2 volw. + 2 kids)',
+    steps: [
+      'Verwarm de oven voor om het volkoren stokbrood af te bakken. Snijd de trostomaten in parten.',
+      'Doe de pompoenblokjes en trostomaten in een ruime soeppan met 750 ml water en 1,5 groentebouillonblokje.',
+      'Breng aan de kook en laat 12 minuten zachtjes koken tot de pompoen helemaal zacht is.',
+      'Pureer de soep met een staafmixer helemaal glad tot een fluweelzachte pompoen-tomatensoep.',
+      'Voeg de soepballetjes toe aan de hete soep en laat nog 5 minuten zachtjes garen terwijl je het stokbrood snijdt.',
+    ],
     ingredients: [
       {
         name: 'Pompoenblokjes (koelvers)',
@@ -389,6 +462,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Blender 1 courgette door ca. 300g volkorenmeel, 3 eieren en 500ml melk voor ca. 10-12 vrolijke groene pannenkoekjes.',
     note: 'Volkoren pannenkoekjes met verborgen courgette (2 volw. + 2 kids)',
+    steps: [
+      'Snijd de courgette in grove stukken (schillen hoeft niet — de schil zorgt juist voor de vrolijke groene kleur).',
+      'Doe de courgette, 3 eieren en 500 ml halfvolle melk in een blender of hoge maatbeker en mix helemaal glad.',
+      'Schenk het groene mengsel bij 300 gram volkoren tarwemeel en een snufje zout en klop tot een glad beslag.',
+      'Verhit een klontje boter of scheutje olie in een koekenpan en bak 10 tot 12 pannenkoekjes aan beide kanten goudbruin.',
+      'Serveer met plakjes banaan of aardbeien (en eventueel een klein beetje poedersuiker of stroop).',
+    ],
     ingredients: [
       { name: 'Courgette', quantity: '1 stuk', aisle: 'groente-fruit' },
       { name: 'Volkoren tarwemeel', quantity: '1 pak (300 gram nodig)', aisle: 'voorraadkast' },
@@ -406,6 +486,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Alles ligt overzichtelijk naast elkaar op de bakplaat (geen "door elkaar gehusselde" saus), wat rust geeft voor kieskeurige eters.',
     note: 'Overzichtelijke bakplaat uit de oven voor 4 personen (2 volw. + 2 kids)',
+    steps: [
+      'Verwarm de oven voor op 200 °C en bekleed een bakplaat met bakpapier.',
+      'Snijd de kipfilet in blokjes en snijd grotere worteltjes eventueel doormidden.',
+      'Verdeel de krieltjes, worteltjes en kipfilet netjes naast elkaar op de bakplaat, besprenkel met olijfolie en bestrooi met een snufje zout.',
+      'Schuif de bakplaat 20 minuten in het midden van de oven en schep halverwege even om.',
+      'Leg de laatste 7 minuten de cherrytomaten erbij op de bakplaat tot de kip gaar is en de krieltjes goudbruin zijn.',
+    ],
     ingredients: [
       { name: 'Krieltjes met schil', quantity: '600 gram', aisle: 'groente-fruit' },
       { name: 'Bospeen of worteltjes', quantity: '400 gram', aisle: 'groente-fruit' },
@@ -423,6 +510,13 @@ const CREDIBLE_FAMILY_RECIPES = [
     pickyTip:
       'Met 2 pakken naanbrood (4 stuks) belegt ieder gezinslid zijn eigen pizza met tomatensaus, mozzarella en groente naar keuze.',
     note: 'Supersnelle familiepizza’s: 1 naan per persoon (2 volw. + 2 kids)',
+    steps: [
+      'Verwarm de oven voor op 200 °C en leg de 4 volkoren naanbroden op een met bakpapier beklede bakplaat.',
+      'Snijd de rode paprika in reepjes, de champignons in plakjes en halveer de cherrytomaten. Scheur de mozzarella in stukjes.',
+      'Bestrijk elk naanbrood met 2 à 3 eetlepels passata.',
+      'Laat ieder gezinslid zijn eigen naanpizza beleggen met mozzarella en de groenten die hij of zij lekker vindt.',
+      'Bak de naanpizza’s in 8 tot 10 minuten in de oven tot de kaas bubbelt en de randjes knapperig zijn.',
+    ],
     ingredients: [
       { name: 'Volkoren naanbrood', quantity: '2 pakken (4 stuks)', aisle: 'bakkerij' },
       {
@@ -442,6 +536,13 @@ const STARTER_RECIPES = [
   {
     title: 'Pasta Pesto met Kip & Tomaatjes',
     note: 'Snelle doordeweekse favoriet (2 volw. + 2 kids)',
+    steps: [
+      'Kook de pasta volgens de verpakking in circa 9 minuten beetgaar.',
+      'Snijd de kipfilet in blokjes en bak ze in een koekenpan met een beetje olijfolie in 6 minuten goudbruin en gaar.',
+      'Halveer ondertussen de cherrytomaten.',
+      'Giet de pasta af, roer de groene pesto erdoor en schep de kipfilet, cherrytomaten en rucola er luchtig doorheen.',
+      'Bestrooi aan tafel met Parmezaanse kaas.',
+    ],
     ingredients: [
       { name: 'Pasta', quantity: '400 gram', aisle: 'voorraadkast' },
       { name: 'Groene pesto', quantity: '1 potje', aisle: 'voorraadkast' },
@@ -454,6 +555,13 @@ const STARTER_RECIPES = [
   {
     title: 'Nasi Goreng met Satésaus',
     note: 'Lekker met kroepoek en gebakken ei (2 volw. + 2 kids)',
+    steps: [
+      'Kook de basmatirijst volgens de aanwijzingen op de verpakking gaar en laat even uitstomen.',
+      'Verhit een scheutje olie in een wok of ruime hapjespan en roerbak de nasigroenten in 5 minuten beetgaar.',
+      'Voeg de gekookte rijst toe aan de groenten en bak 3 minuten mee op hoog vuur.',
+      'Bak ondertussen 4 spiegeleieren in een koekenpan en verwarm de satésaus.',
+      'Serveer de nasi met gebakken ei, warme satésaus en kroepoek.',
+    ],
     ingredients: [
       { name: 'Basmatirijst', quantity: '350 gram', aisle: 'voorraadkast' },
       { name: 'Nasigroenten', quantity: '1 zak (400 gram)', aisle: 'groente-fruit' },
@@ -465,6 +573,12 @@ const STARTER_RECIPES = [
   {
     title: 'Zondagochtend-ontbijt',
     note: 'Uitgebreid ontbijten met het gezin (2 volw. + 2 kids)',
+    steps: [
+      'Verwarm de oven voor en bak de croissants in 10 tot 12 minuten goudbruin en knapperig.',
+      'Pers de sinaasappels voor verse jus d’orange.',
+      'Kook of bak de eieren naar wens en snijd het zuurdesembrood en de aardbeien.',
+      'Zet alles gezellig samen op tafel!',
+    ],
     ingredients: [
       { name: 'Croissants', quantity: '4 stuks', aisle: 'bakkerij' },
       { name: 'Zuurdesembrood', quantity: '1 brood', aisle: 'bakkerij' },
@@ -1134,10 +1248,14 @@ class ErrorBoundary extends React.Component {
 // HOOFDCOMPONENT: FAMILIE BOUMAN BOODSCHAPPENLIJST
 // ============================================================================
 function ShoppingListApp() {
+  // Thema-status (Warm Daglicht vs. Avond / OLED Donker)
   const [isDark, setIsDark] = useState(false);
+
+  // Firebase Auth gebruiker
   const [firebaseUser, setFirebaseUser] = useState(null);
   const [isOnline, setIsOnline] = useState(true);
 
+  // Geauthenticeerde huishoudsessie (blijvend bewaard via localStorage op eigen apparaat)
   const [session, setSession] = useState(() => {
     try {
       const raw = window.localStorage.getItem(SAVED_SESSION_STORAGE_KEY);
@@ -1152,7 +1270,8 @@ function ShoppingListApp() {
     return null;
   });
 
-  const [authTab, setAuthTab] = useState('login');
+  // Login / Registratie formulierstatus
+  const [authTab, setAuthTab] = useState('login'); // 'login' | 'create' | 'join'
   const [roomCodeInput, setRoomCodeInput] = useState(DEFAULT_ROOM_CODE);
   const [familyPassInput, setFamilyPassInput] = useState('');
   const [memberNameInput, setMemberNameInput] = useState('');
@@ -1162,45 +1281,57 @@ function ShoppingListApp() {
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [showRoomNotFoundCta, setShowRoomNotFoundCta] = useState(false);
 
+  // Bekende gezinsleden op het inlogscherm (voor aanklikbare naampills)
   const [roomStatusPreview, setRoomStatusPreview] = useState({
     checked: false,
     exists: false,
     memberNames: [],
   });
 
+  // Wachtwoordherstel op inlogscherm
   const [showResetBox, setShowResetBox] = useState(false);
-  const [resetMode, setResetMode] = useState('personal');
+  const [resetMode, setResetMode] = useState('personal'); // 'personal' | 'both'
   const [resetFamilyPass, setResetFamilyPass] = useState('');
   const [resetNewFamilyPass, setResetNewFamilyPass] = useState('');
   const [resetMemberName, setResetMemberName] = useState('');
   const [resetNewPersonalPass, setResetNewPersonalPass] = useState('');
 
+  // Back-up herstel op inlogscherm
   const [showRestoreBox, setShowRestoreBox] = useState(false);
   const [restoreCodeInput, setRestoreCodeInput] = useState('');
   const [restoreMemberSelect, setRestoreMemberSelect] = useState('');
 
+  // Lijstitems, vaste boodschappen, recepten & huishoudgegevens
   const [items, setItems] = useState([]);
   const [staples, setStaples] = useState([]);
   const [recipes, setRecipes] = useState([]);
   const [householdMeta, setHouseholdMeta] = useState(null);
 
+  // Navigatie: Hoofdtab ('list' | 'recipes') & Winkel-lijst ('supermarkt' | 'drogist' | 'klussen')
   const [activeMainTab, setActiveMainTab] = useState('list');
   const [activeShopList, setActiveShopList] = useState('supermarkt');
 
+  // Winkelmodus (Screen Wake Lock)
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [wakeLockMessage, setWakeLockMessage] = useState('');
   const wakeLockSentinelRef = useRef(null);
 
+  // Undo Toast na afvinken
   const [undoToast, setUndoToast] = useState(null);
   const undoTimerRef = useRef(null);
 
+  // Slimme dubbele-item detectie prompt
   const [duplicatePrompt, setDuplicatePrompt] = useState(null);
+
+  // Inline bewerken van een bestaand item
   const [editingItemId, setEditingItemId] = useState(null);
 
+  // Siri / Google Assistent URL-snelkoppeling (?add=...)
   const [pendingUrlAddItems, setPendingUrlAddItems] = useState([]);
   const [urlShortcutNotice, setUrlShortcutNotice] = useState('');
   const [shortcutCopied, setShortcutCopied] = useState(false);
 
+  // Recepten formulier, generator & feedback
   const [showRecipeForm, setShowRecipeForm] = useState(false);
   const [showRecipeGenerator, setShowRecipeGenerator] = useState(false);
   const [generatorStrategy, setGeneratorStrategy] = useState('all');
@@ -1210,8 +1341,15 @@ function ShoppingListApp() {
   const [recipeTitle, setRecipeTitle] = useState('');
   const [recipeNote, setRecipeNote] = useState('');
   const [recipeIngredientsText, setRecipeIngredientsText] = useState('');
+  const [recipeStepsText, setRecipeStepsText] = useState('');
+  const [recipeSourceUrl, setRecipeSourceUrl] = useState('');
   const [recipeFeedback, setRecipeFeedback] = useState('');
 
+  // Actieve Kookmodus Modal (stapsgewijze instructies + afvinkbare stappen)
+  const [cookingRecipe, setCookingRecipe] = useState(null);
+  const [completedCookingSteps, setCompletedCookingSteps] = useState({});
+
+  // Invoerbalk & Dock
   const [newItemName, setNewItemName] = useState('');
   const [newItemQty, setNewItemQty] = useState('');
   const [newItemNote, setNewItemNote] = useState('');
@@ -1219,12 +1357,14 @@ function ShoppingListApp() {
   const [aisleManuallySet, setAisleManuallySet] = useState(false);
   const [showExtraInputs, setShowExtraInputs] = useState(false);
 
+  // Filters & Weergave
   const [selectedAisleFilter, setSelectedAisleFilter] = useState('all');
   const [groupByAisle, setGroupByAisle] = useState(true);
   const [showCheckedSection, setShowCheckedSection] = useState(true);
   const [showStaplesDrawer, setShowStaplesDrawer] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
+  // Modals: Spraak / Keep import & Gezinsbeheer / Back-up
   const [showVoiceModal, setShowVoiceModal] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState('');
@@ -1238,6 +1378,7 @@ function ShoppingListApp() {
   const [backupCopiedMsg, setBackupCopiedMsg] = useState('');
   const [backupPreviewText, setBackupPreviewText] = useState('');
 
+  // Laad Google Fonts, hulp-CSS & PWA Manifest voor standalone gebruik op Vercel
   useEffect(() => {
     const id = 'bouman-google-fonts';
     if (!document.getElementById(id)) {
@@ -1257,6 +1398,7 @@ function ShoppingListApp() {
       document.head.appendChild(style);
     }
 
+    // PWA Meta-tags & dynamisch manifest voor standalone installatie op telefoon (Vercel)
     try {
       const metaSpecs = [
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
@@ -1302,10 +1444,11 @@ function ShoppingListApp() {
         document.head.appendChild(manifestLink);
       }
     } catch {
-      // Negeer
+      // Negeer in beperkte iframe-omgevingen
     }
   }, []);
 
+  // Lees Siri / Google Assistent URL-parameter (?add=melk,brood) bij openen
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -1324,10 +1467,11 @@ function ShoppingListApp() {
         window.history.replaceState({}, '', nextUrl);
       }
     } catch {
-      // Negeer
+      // Negeer URL-parsefouten
     }
   }, []);
 
+  // Sla actieve sessie op in localStorage zodat jullie op jullie eigen telefoon ingelogd blijven
   useEffect(() => {
     try {
       if (session) {
@@ -1339,10 +1483,11 @@ function ShoppingListApp() {
         window.localStorage.removeItem(SAVED_SESSION_STORAGE_KEY);
       }
     } catch {
-      // Negeer
+      // Negeer als localStorage geblokkeerd is
     }
   }, [session]);
 
+  // Houd online/offline-status van de browser bij
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
     const goOffline = () => setIsOnline(false);
@@ -1355,6 +1500,7 @@ function ShoppingListApp() {
     };
   }, []);
 
+  // Hulpfunctie om Firebase Auth direct te garanderen met automatische fallback
   const ensureFirebaseUser = async () => {
     if (!auth) {
       throw new Error(
@@ -1382,6 +1528,7 @@ function ShoppingListApp() {
     return anonRes.user;
   };
 
+  // 1. Firebase Auth op achtergrond starten
   useEffect(() => {
     if (!auth) return;
     ensureFirebaseUser().catch((err) => {
@@ -1394,6 +1541,7 @@ function ShoppingListApp() {
     return () => unsub();
   }, []);
 
+  // Controleer op inlogscherm of de lijstcode al bestaat
   useEffect(() => {
     if (session || !db || !firebaseUser) return;
     const room = normalizeRoomCode(roomCodeInput);
@@ -1431,7 +1579,7 @@ function ShoppingListApp() {
           });
         }
       } catch {
-        // Negeer
+        // Negeer netwerkfout tijdens achtergrondcontrole
       }
     };
 
@@ -1442,6 +1590,7 @@ function ShoppingListApp() {
     };
   }, [roomCodeInput, firebaseUser, session]);
 
+  // 2. Firestore Realtime Listeners — ALLEEN actief als er een geldige session is!
   useEffect(() => {
     if (!db || !firebaseUser || !session?.roomCode) {
       setItems([]);
@@ -1453,6 +1602,7 @@ function ShoppingListApp() {
 
     const room = session.roomCode;
 
+    // Luister naar huishoudgegevens
     const householdRef = doc(
       db,
       'artifacts',
@@ -1474,6 +1624,7 @@ function ShoppingListApp() {
       (err) => console.error('Household listener fout:', err)
     );
 
+    // Luister naar boodschappenlijst-items
     const itemsCol = collection(
       db,
       'artifacts',
@@ -1495,6 +1646,7 @@ function ShoppingListApp() {
       (err) => console.error('Items listener fout:', err)
     );
 
+    // Luister naar vaste boodschappen (staples)
     const staplesCol = collection(
       db,
       'artifacts',
@@ -1516,6 +1668,7 @@ function ShoppingListApp() {
       (err) => console.error('Staples listener fout:', err)
     );
 
+    // Luister naar favoriete gezinsgerechten (recipes)
     const recipesCol = collection(
       db,
       'artifacts',
@@ -1545,6 +1698,7 @@ function ShoppingListApp() {
     };
   }, [firebaseUser, session]);
 
+  // Verwerk eventuele ?add=... Siri/Google Assistent items zodra ingelogd
   useEffect(() => {
     if (
       !db ||
@@ -1595,6 +1749,7 @@ function ShoppingListApp() {
     };
   }, [firebaseUser, session, pendingUrlAddItems, householdMeta]);
 
+  // Automatische gangpadherkenning bij typen (inclusief zelflerend geheugen)
   useEffect(() => {
     if (!aisleManuallySet) {
       const learned = householdMeta?.learnedAisles || {};
@@ -1602,12 +1757,15 @@ function ShoppingListApp() {
     }
   }, [newItemName, aisleManuallySet, householdMeta]);
 
+  // ==========================================================================
+  // WINKELMODUS (SCREEN WAKE LOCK)
+  // ==========================================================================
   const releaseWakeLock = async () => {
     if (wakeLockSentinelRef.current) {
       try {
         await wakeLockSentinelRef.current.release();
       } catch {
-        // Negeer
+        // Negeer als al vrijgegeven
       }
       wakeLockSentinelRef.current = null;
     }
@@ -1618,7 +1776,7 @@ function ShoppingListApp() {
     if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
       setWakeLockActive(true);
       setWakeLockMessage(
-        'Winkelmodus staat aan (je browser ondersteunt schermvergrendeling voorkomen alleen op Vercel).'
+        'Winkelmodus staat aan (je browser ondersteunt schermvergrendeling voorkomen alleen buiten iframes / op Vercel).'
       );
       setTimeout(() => setWakeLockMessage(''), 4500);
       return;
@@ -1673,6 +1831,9 @@ function ShoppingListApp() {
     };
   }, [wakeLockActive]);
 
+  // ==========================================================================
+  // LIVE SAMENWERKINGS-SEINTJE ("IK STA NU IN DE WINKEL")
+  // ==========================================================================
   const toggleInStoreStatus = async () => {
     if (!db || !firebaseUser || !session?.roomCode) return;
     const householdRef = doc(
@@ -1711,6 +1872,9 @@ function ShoppingListApp() {
     );
   };
 
+  // ==========================================================================
+  // ZELFLEREND GANGPAD-GEHEUGEN OPSLAAN
+  // ==========================================================================
   const learnProductAisle = async (productName, aisleId) => {
     if (!db || !firebaseUser || !session?.roomCode) return;
     const key = String(productName || '').trim().toLowerCase();
@@ -1735,6 +1899,9 @@ function ShoppingListApp() {
     });
   };
 
+  // ==========================================================================
+  // INLOGGEN, NIEUW HUISHOUDEN & AANSLUITEN HANDLERS
+  // ==========================================================================
   const withTimeout = (promise, ms = 10000) =>
     Promise.race([
       promise,
@@ -1871,6 +2038,7 @@ function ShoppingListApp() {
         );
         setSession({ roomCode: room, memberKey, memberName });
       } else {
+        // Inloggen
         if (!snap.exists()) {
           setAuthError(
             `De lijstcode "${room}" bestaat nog niet. Maak hem eerst eenmalig aan via "Nieuw".`
@@ -1924,6 +2092,7 @@ function ShoppingListApp() {
     }
   };
 
+  // Wachtwoordherstel via het gezinswachtwoord OF beide wachtwoorden opnieuw instellen
   const handleResetPassword = async (e) => {
     e.preventDefault();
     setAuthError('');
@@ -2018,6 +2187,7 @@ function ShoppingListApp() {
     }
   };
 
+  // Back-upcode terugzetten op een nieuwe link (of op Vercel)
   const handleRestoreFromBackup = async (e) => {
     e.preventDefault();
     setAuthError('');
@@ -2097,6 +2267,8 @@ function ShoppingListApp() {
             note: r.note || '',
             creator: r.creator || '',
             pickyTip: r.pickyTip || '',
+            steps: Array.isArray(r.steps) ? r.steps : [],
+            sourceUrl: r.sourceUrl || '',
             ingredients: r.ingredients,
             createdBy: members[chosenKey]?.name || 'Familie Bouman',
             createdAt: Date.now(),
@@ -2160,6 +2332,8 @@ function ShoppingListApp() {
         note: r.note || '',
         creator: r.creator || '',
         pickyTip: r.pickyTip || '',
+        steps: Array.isArray(r.steps) ? r.steps : [],
+        sourceUrl: r.sourceUrl || '',
         ingredients: r.ingredients || [],
       })),
       items: items.map((i) => ({
@@ -2179,7 +2353,7 @@ function ShoppingListApp() {
     const ok = await copyTextSafely(code);
     setBackupCopiedMsg(
       ok
-        ? 'Back-upcode gekopieerd! Bewaar hem even (bijv. in WhatsApp).'
+        ? 'Back-upcode gekopieerd! Bewaar hem even (bijv. in WhatsApp) voor jullie overstap naar Vercel.'
         : 'Kon niet automatisch kopiëren; selecteer de code hieronder handmatig.'
     );
     setTimeout(() => setBackupCopiedMsg(''), 6000);
@@ -2224,6 +2398,9 @@ function ShoppingListApp() {
     setAuthError('');
   };
 
+  // ==========================================================================
+  // BOODSCHAPPENLIJST ACTIES (CRUD + SLIMME DUBBELE DETECTIE + INLINE EDIT)
+  // ==========================================================================
   const addShoppingItem = async ({
     name,
     quantity = '',
@@ -2240,6 +2417,7 @@ function ShoppingListApp() {
     const learned = householdMeta?.learnedAisles || {};
     const resolvedAisle = aisle || detectAisle(cleanName, learned);
 
+    // Slimme dubbele-item detectie op dezelfde lijst (alleen onafgevinkte items)
     if (!forceAdd) {
       const existingMatch = items.find(
         (i) =>
@@ -2382,6 +2560,7 @@ function ShoppingListApp() {
       checkedBy: willBeChecked ? session.memberName : '',
     });
 
+    // Toon 4 seconden lang "Ongedaan maken" melding bij afvinken
     if (willBeChecked) {
       if (undoTimerRef.current) {
         clearTimeout(undoTimerRef.current);
@@ -2512,6 +2691,7 @@ function ShoppingListApp() {
     setConfirmClearAll(false);
   };
 
+  // Vaste boodschappen (Staples)
   const isItemStaple = (itemName) => {
     const target = String(itemName || '').trim().toLowerCase();
     return staples.some((s) => (s.name || '').trim().toLowerCase() === target);
@@ -2563,6 +2743,9 @@ function ShoppingListApp() {
     });
   };
 
+  // ==========================================================================
+  // FAVORIETE GEZINSGERECHTEN & GENERATOR (RECEPT-NAAR-LIJST)
+  // ==========================================================================
   const handleRegenerateRecipes = (nextStrategy = generatorStrategy) => {
     const filtered =
       nextStrategy === 'all'
@@ -2601,6 +2784,8 @@ function ShoppingListApp() {
       note: catalogRecipe.note || '',
       creator: catalogRecipe.creator || '',
       pickyTip: catalogRecipe.pickyTip || '',
+      steps: Array.isArray(catalogRecipe.steps) ? catalogRecipe.steps : [],
+      sourceUrl: catalogRecipe.sourceUrl || '',
       ingredients: catalogRecipe.ingredients,
       createdBy: session.memberName,
       createdAt: Date.now(),
@@ -2610,6 +2795,22 @@ function ShoppingListApp() {
       `"${catalogRecipe.title}" bewaard bij jullie gezinsgerechten!`
     );
     setTimeout(() => setRecipeFeedback(''), 3500);
+  };
+
+  const openCookingView = (recipe) => {
+    setCookingRecipe(recipe);
+    setCompletedCookingSteps({});
+    // Houd het scherm automatisch wakker tijdens het koken
+    if (!wakeLockActive) {
+      requestWakeLock();
+    }
+  };
+
+  const toggleCookingStep = (stepIndex) => {
+    setCompletedCookingSteps((prev) => ({
+      ...prev,
+      [stepIndex]: !prev[stepIndex],
+    }));
   };
 
   const handleAddRecipe = async (e) => {
@@ -2630,6 +2831,15 @@ function ShoppingListApp() {
 
     if (parsedIngredients.length === 0) return;
 
+    const parsedSteps = String(recipeStepsText || '')
+      .split('\n')
+      .map((line) => line.replace(/^\d+[\.\)\-:]\s*/, '').trim())
+      .filter((line) => line.length > 0);
+
+    const rawUrl = recipeSourceUrl.trim();
+    const cleanUrl =
+      rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
+
     const recipesCol = collection(
       db,
       'artifacts',
@@ -2642,6 +2852,8 @@ function ShoppingListApp() {
     await addDoc(recipesCol, {
       title: cleanTitle,
       note: recipeNote.trim(),
+      steps: parsedSteps,
+      sourceUrl: cleanUrl,
       ingredients: parsedIngredients,
       createdBy: session.memberName,
       createdAt: Date.now(),
@@ -2650,6 +2862,8 @@ function ShoppingListApp() {
     setRecipeTitle('');
     setRecipeNote('');
     setRecipeIngredientsText('');
+    setRecipeStepsText('');
+    setRecipeSourceUrl('');
     setShowRecipeForm(false);
     setRecipeFeedback(`Gerecht "${cleanTitle}" opgeslagen!`);
     setTimeout(() => setRecipeFeedback(''), 3500);
@@ -2715,6 +2929,9 @@ function ShoppingListApp() {
     );
   };
 
+  // ==========================================================================
+  // SPRAAKHERKENNING (NL-NL) & GOOGLE KEEP PLAK-PARSER
+  // ==========================================================================
   const stopListening = () => {
     if (recognitionRef.current) {
       try {
@@ -2830,6 +3047,9 @@ function ShoppingListApp() {
     }
   };
 
+  // ==========================================================================
+  // AFGELEIDE LIJSTEN & TELLER-BEREKENINGEN (PER WINKEL-TAB + AUTOCOMPLETE)
+  // ==========================================================================
   const listCountsByShop = useMemo(() => {
     const counts = { supermarkt: 0, drogist: 0, klussen: 0 };
     for (const item of items) {
@@ -2855,6 +3075,7 @@ function ShoppingListApp() {
     [listItems]
   );
 
+  // Autocomplete suggesties op basis van vaste boodschappen, zelflerend geheugen & eerdere items
   const autocompleteSuggestions = useMemo(() => {
     const q = newItemName.trim().toLowerCase();
     if (q.length < 2) return [];
@@ -2933,10 +3154,16 @@ function ShoppingListApp() {
     }));
   }, [householdMeta]);
 
+  // ==========================================================================
+  // RENDER: THEMA-STIJLEN
+  // ==========================================================================
   const themeBg = isDark
     ? 'bg-[#0D1411] text-[#F2EFE9]'
     : 'bg-[#F7F4EF] text-[#1C2420]';
 
+  // ==========================================================================
+  // 1. AFGESCHERMD INLOGSCHERM (ZOLANG ER GEEN GELDIGE SESSIE IS)
+  // ==========================================================================
   return (
     <div
       style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
@@ -2944,6 +3171,7 @@ function ShoppingListApp() {
     >
       {!session ? (
         <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 relative">
+          {/* Thema-schakelaar rechtsboven */}
           <div className="fixed top-4 right-4 z-20">
             <button
               type="button"
@@ -2968,6 +3196,7 @@ function ShoppingListApp() {
           </div>
 
           <div className="w-full max-w-md space-y-5">
+            {/* Familie Bouman Header */}
             <div className="text-center space-y-2">
               <div className="flex justify-center">
                 <BoumanEmblem size={56} isDark={isDark} />
@@ -2986,6 +3215,7 @@ function ShoppingListApp() {
               </p>
             </div>
 
+            {/* Waarschuwing als Vercel zonder Firebase-configuratie draait */}
             {!db && (
               <div className="rounded-2xl p-4 text-xs border bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-200 space-y-1">
                 <p className="font-bold flex items-center gap-1.5">
@@ -3001,6 +3231,7 @@ function ShoppingListApp() {
               </div>
             )}
 
+            {/* Melding wanneer de lijstcode nog niet is ingesteld */}
             {db && roomStatusPreview.checked && !roomStatusPreview.exists && (
               <div
                 className={`rounded-2xl p-3.5 text-xs border flex items-start gap-2.5 ${
@@ -3022,6 +3253,7 @@ function ShoppingListApp() {
               </div>
             )}
 
+            {/* Kaart met Login / Nieuw / Aansluiten */}
             <div
               className={`rounded-3xl p-6 sm:p-7 border shadow-xl transition-colors ${
                 isDark
@@ -3029,6 +3261,7 @@ function ShoppingListApp() {
                   : 'bg-white border-[#E5DFD5] shadow-stone-900/5'
               }`}
             >
+              {/* Tabbladen */}
               <div
                 className={`grid grid-cols-3 gap-1 p-1 rounded-2xl mb-6 ${
                   isDark ? 'bg-[#0D1411]' : 'bg-[#F0ECE4]'
@@ -3065,6 +3298,7 @@ function ShoppingListApp() {
               </div>
 
               <form onSubmit={handleAuthSubmit} className="space-y-4">
+                {/* Lijstcode */}
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider opacity-75 mb-1.5">
                     Lijstcode
@@ -3088,6 +3322,7 @@ function ShoppingListApp() {
                   </div>
                 </div>
 
+                {/* Gezinswachtwoord (alleen bij Nieuw of Aansluiten) */}
                 {(authTab === 'create' || authTab === 'join') && (
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider opacity-75 mb-1.5">
@@ -3114,6 +3349,7 @@ function ShoppingListApp() {
                   </div>
                 )}
 
+                {/* Eigen voornaam + aanklikbare bekende naampills */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider opacity-75">
@@ -3156,6 +3392,7 @@ function ShoppingListApp() {
                   />
                 </div>
 
+                {/* Persoonlijk wachtwoord */}
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider opacity-75 mb-1.5">
                     Persoonlijk wachtwoord
@@ -3176,6 +3413,7 @@ function ShoppingListApp() {
                   </div>
                 </div>
 
+                {/* Foutmelding direct boven de verzendknop */}
                 {authError && (
                   <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-300 text-xs space-y-2">
                     <div className="flex items-start gap-2">
@@ -3224,6 +3462,7 @@ function ShoppingListApp() {
                 </button>
               </form>
 
+              {/* Wachtwoord vergeten & Back-up herstel */}
               <div className="mt-5 pt-4 border-t border-stone-200/50 dark:border-emerald-900/40 space-y-2.5">
                 <button
                   type="button"
@@ -3436,7 +3675,11 @@ function ShoppingListApp() {
           </div>
         </div>
       ) : (
+        /* ====================================================================
+           2. HOOFDSCHERM: FAMILIE BOUMAN BOODSCHAPPENLIJST
+           ==================================================================== */
         <>
+          {/* Sticky Liquid Glass Header */}
           <header
             className={`sticky top-0 z-30 backdrop-blur-xl border-b transition-colors ${
               isDark
@@ -3484,7 +3727,9 @@ function ShoppingListApp() {
                 </div>
               </div>
 
+              {/* Actieknoppen rechtsboven */}
               <div className="flex items-center gap-1.5 sm:gap-2">
+                {/* Winkelmodus: Scherm wakker houden */}
                 <button
                   type="button"
                   onClick={toggleWakeLock}
@@ -3552,7 +3797,9 @@ function ShoppingListApp() {
             </div>
           </header>
 
+          {/* Hoofdinhoud */}
           <main className="max-w-3xl mx-auto px-4 pt-4 pb-44 space-y-4">
+            {/* Meldingen voor Winkelmodus / URL-snelkoppeling / Recept-acties */}
             {wakeLockMessage && (
               <div
                 className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border flex items-center justify-between gap-2 ${
@@ -3600,6 +3847,7 @@ function ShoppingListApp() {
               </div>
             )}
 
+            {/* Live Samenwerkings-banner: "Ik sta nu in de winkel" */}
             {householdMeta?.activeShopper ? (
               <div
                 className={`rounded-3xl p-4 border flex flex-wrap items-center justify-between gap-3 transition-all ${
@@ -3693,6 +3941,7 @@ function ShoppingListApp() {
               </div>
             )}
 
+            {/* Hoofdnavigatie: Boodschappen vs. Favoriete Gerechten */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div
                 className={`inline-flex p-1 rounded-2xl border ${
@@ -3731,6 +3980,7 @@ function ShoppingListApp() {
                 </button>
               </div>
 
+              {/* Meerdere lijsten / Winkel-tabs (alleen zichtbaar in Boodschappen-weergave) */}
               {activeMainTab === 'list' && (
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   {SHOP_LISTS.map((shop) => {
@@ -3779,6 +4029,9 @@ function ShoppingListApp() {
             </div>
 
             {activeMainTab === 'recipes' ? (
+              /* ==============================================================
+                 TABBLAD: FAVORIETE GEZINSGERECHTEN & GEZINS-GENERATOR
+                 ============================================================== */
               <section className="space-y-4">
                 <div
                   className={`rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-3 ${
@@ -3835,6 +4088,9 @@ function ShoppingListApp() {
                   </div>
                 </div>
 
+                {/* ============================================================
+                    GEZINSGERECHTEN GENERATOR (BETROUWBARE BRONNEN + AH & JUMBO)
+                    ============================================================ */}
                 {showRecipeGenerator && (
                   <div
                     className={`rounded-3xl p-5 border space-y-4 ${
@@ -3870,6 +4126,7 @@ function ShoppingListApp() {
                       </button>
                     </div>
 
+                    {/* Filter-pills op aanpak voor kieskeurige eters + Verras opnieuw */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                         {PICKY_STRATEGIES.map((st) => {
@@ -3909,6 +4166,7 @@ function ShoppingListApp() {
                       </button>
                     </div>
 
+                    {/* 3 Gegenereerde Suggesties */}
                     <div className="grid grid-cols-1 gap-3">
                       {generatedPicks.map((pick) => {
                         const strat = getStrategyMeta(pick.strategy);
@@ -3958,17 +4216,19 @@ function ShoppingListApp() {
                               </div>
                             </div>
 
+                            {/* Ouder-tip voor kieskeurige eters */}
                             <div
-                              className={`p-2.5 rounded-xl text-xs flex items-start gap-2 ${
+                              className={`p-2.5 rounded-xl text-xs flex items-start gap-2 border ${
                                 isDark
-                                  ? 'bg-[#141F1B] text-stone-300'
-                                  : 'bg-white text-stone-700 border border-[#EAE4DA]'
+                                  ? 'bg-[#141F1B] border-emerald-900/40 text-stone-300'
+                                  : 'bg-white border-[#EAE4DA] text-stone-700'
                               }`}
                             >
                               <Lightbulb className="w-4 h-4 text-[#C96446] shrink-0 mt-0.5" />
                               <span>{pick.pickyTip}</span>
                             </div>
 
+                            {/* Ingrediënten-chips */}
                             <div className="flex flex-wrap gap-1.5">
                               {pick.ingredients.map((ing, idx) => (
                                 <span
@@ -3985,7 +4245,19 @@ function ShoppingListApp() {
                               ))}
                             </div>
 
+                            {/* Actieknoppen: Kookinstructies, Bewaren OF Direct op lijst */}
                             <div className="flex flex-wrap items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => openCookingView(pick)}
+                                className="py-2 px-3 rounded-xl text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center justify-center gap-1.5 transition"
+                              >
+                                <ChefHat className="w-3.5 h-3.5" />
+                                <span>
+                                  Bereiding ({(pick.steps || []).length})
+                                </span>
+                              </button>
+
                               <button
                                 type="button"
                                 onClick={() => handleSaveGeneratedRecipe(pick)}
@@ -4006,9 +4278,7 @@ function ShoppingListApp() {
                                   }`}
                                 />
                                 <span>
-                                  {alreadySaved
-                                    ? 'Opgeslagen bij favorieten'
-                                    : 'Bewaar bij favorieten'}
+                                  {alreadySaved ? 'Bewaard' : 'Bewaar'}
                                 </span>
                               </button>
 
@@ -4025,7 +4295,7 @@ function ShoppingListApp() {
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>
-                                  Direct op lijst ({pick.ingredients.length})
+                                  Op lijst ({pick.ingredients.length})
                                 </span>
                               </button>
                             </div>
@@ -4090,6 +4360,41 @@ function ShoppingListApp() {
                             : 'bg-[#FAF8F5] border-[#DFD8CC]'
                         }`}
                         required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1 opacity-75">
+                        Bereidingsstappen (optioneel — elke regel wordt een
+                        afvinkbare stap)
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={recipeStepsText}
+                        onChange={(e) => setRecipeStepsText(e.target.value)}
+                        placeholder={
+                          'Bijv.:\nSnijd de paprika en ui fijn.\nRul het gehakt in 5 minuten bruin.\nVoeg paprika, bonen en kruiden toe en laat 10 min pruttelen.'
+                        }
+                        className={`w-full p-3 rounded-xl text-sm border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC]'
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1 opacity-75">
+                        Recept-link / bron URL (optioneel)
+                      </label>
+                      <input
+                        type="text"
+                        value={recipeSourceUrl}
+                        onChange={(e) => setRecipeSourceUrl(e.target.value)}
+                        placeholder="Bijv. https://www.ah.nl/allerhande/recept/..."
+                        className={`w-full px-3.5 py-2.5 rounded-xl text-sm border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC]'
+                        }`}
                       />
                     </div>
                     <div className="flex justify-end gap-2">
@@ -4223,22 +4528,41 @@ function ShoppingListApp() {
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleAddRecipeToShoppingList(recipe)
-                            }
-                            className={`w-full py-2.5 rounded-2xl text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition ${
-                              isDark
-                                ? 'bg-emerald-600 hover:bg-emerald-500'
-                                : 'bg-[#16382B] hover:bg-[#1E4D3B]'
-                            }`}
-                          >
-                            <Plus className="w-4 h-4" />
-                            <span>
-                              Zet op lijst ({(recipe.ingredients || []).length})
-                            </span>
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {((recipe.steps && recipe.steps.length > 0) ||
+                              recipe.sourceUrl) && (
+                              <button
+                                type="button"
+                                onClick={() => openCookingView(recipe)}
+                                className="py-2.5 px-3.5 rounded-2xl text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center justify-center gap-1.5 transition"
+                              >
+                                <ChefHat className="w-4 h-4" />
+                                <span>
+                                  {recipe.steps && recipe.steps.length > 0
+                                    ? `Koken (${recipe.steps.length})`
+                                    : 'Recept'}
+                                </span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAddRecipeToShoppingList(recipe)
+                              }
+                              className={`flex-1 py-2.5 px-3 rounded-2xl text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition ${
+                                isDark
+                                  ? 'bg-emerald-600 hover:bg-emerald-500'
+                                  : 'bg-[#16382B] hover:bg-[#1E4D3B]'
+                              }`}
+                            >
+                              <Plus className="w-4 h-4" />
+                              <span>
+                                Zet op lijst (
+                                {(recipe.ingredients || []).length})
+                              </span>
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -4246,8 +4570,13 @@ function ShoppingListApp() {
                 )}
               </section>
             ) : (
+              /* ==============================================================
+                 TABBLAD: BOODSCHAPPENLIJST
+                 ============================================================== */
               <>
+                {/* Bento Dashboard Kaart */}
                 <section className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  {/* Voortgangsring */}
                   <div
                     className={`sm:col-span-7 rounded-3xl p-4 sm:p-5 border flex items-center gap-4 ${
                       isDark
@@ -4306,6 +4635,7 @@ function ShoppingListApp() {
                     </div>
                   </div>
 
+                  {/* Snelle Actieknoppen */}
                   <div
                     className={`sm:col-span-5 rounded-3xl p-4 border flex flex-col justify-between gap-2.5 ${
                       isDark
@@ -4370,6 +4700,7 @@ function ShoppingListApp() {
                   </div>
                 </section>
 
+                {/* Inline bevestigingsbalk voor Lijst legen */}
                 {confirmClearAll && totalCount > 0 && (
                   <div
                     className={`rounded-2xl p-3.5 border flex flex-wrap items-center justify-between gap-3 ${
@@ -4400,6 +4731,7 @@ function ShoppingListApp() {
                   </div>
                 )}
 
+                {/* Vaste boodschappen (Snelkeuzebalk) */}
                 {showStaplesDrawer && (
                   <div
                     className={`rounded-3xl p-4 border space-y-2.5 ${
@@ -4452,6 +4784,7 @@ function ShoppingListApp() {
                   </div>
                 )}
 
+                {/* Horizontaal scrollbare Gangpad-filterpills */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
                   <button
                     type="button"
@@ -4505,6 +4838,7 @@ function ShoppingListApp() {
                   })}
                 </div>
 
+                {/* Te kopen producten */}
                 {filteredUnchecked.length === 0 ? (
                   <div
                     className={`rounded-3xl p-10 border text-center ${
@@ -4589,6 +4923,7 @@ function ShoppingListApp() {
                   </div>
                 )}
 
+                {/* Inklapbare Sectie: In het mandje (afgevinkt) */}
                 {checkedItems.length > 0 && (
                   <div
                     className={`rounded-3xl p-4 border space-y-3 ${
@@ -4673,6 +5008,7 @@ function ShoppingListApp() {
             )}
           </main>
 
+          {/* Zwevende "Ongedaan maken" (Undo) Toast bij afvinken */}
           {undoToast && (
             <div className="fixed bottom-24 inset-x-0 z-40 px-4 pointer-events-none flex justify-center">
               <div
@@ -4698,6 +5034,7 @@ function ShoppingListApp() {
             </div>
           )}
 
+          {/* Slimme Dubbele-Item Detectie Prompt */}
           {duplicatePrompt && (
             <div className="fixed bottom-24 inset-x-0 z-40 px-4 pointer-events-none flex justify-center">
               <div
@@ -4751,9 +5088,11 @@ function ShoppingListApp() {
             </div>
           )}
 
+          {/* Liquid Glass Zwevend Onderdock (alleen in Boodschappen-tab) */}
           {activeMainTab === 'list' && (
             <div className="fixed bottom-0 inset-x-0 z-30 p-3 sm:p-4 pointer-events-none">
               <div className="max-w-3xl mx-auto pointer-events-auto space-y-2">
+                {/* Autocomplete Suggestie-pills bij 2+ letters */}
                 {autocompleteSuggestions.length > 0 && (
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 px-1 no-scrollbar">
                     {autocompleteSuggestions.map((sug) => {
@@ -4796,6 +5135,7 @@ function ShoppingListApp() {
                       : 'bg-white/92 border-[#DFD8CC] shadow-stone-900/15'
                   }`}
                 >
+                  {/* Uitklapbare opties: Aantal, Notitie & Gangpad */}
                   {showExtraInputs && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2.5 px-1">
                       <input
@@ -4897,6 +5237,9 @@ function ShoppingListApp() {
             </div>
           )}
 
+          {/* ================================================================
+              MODAL: SPRAAKHERKENNING & GOOGLE KEEP IMPORT
+              ================================================================ */}
           {showVoiceModal && (
             <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
               <div
@@ -4928,6 +5271,7 @@ function ShoppingListApp() {
                   </button>
                 </div>
 
+                {/* Microfoon knop */}
                 <div className="flex items-center gap-3 mb-4">
                   <button
                     type="button"
@@ -4971,6 +5315,7 @@ function ShoppingListApp() {
                   }`}
                 />
 
+                {/* Herkende producten preview */}
                 {parsedCandidates.length > 0 && (
                   <div className="space-y-2 mb-5">
                     <p className="text-xs font-bold uppercase tracking-wider opacity-75">
@@ -5071,6 +5416,9 @@ function ShoppingListApp() {
             </div>
           )}
 
+          {/* ================================================================
+              MODAL: BEHEER, BACK-UP & SIRI/GOOGLE ASSISTENT SNELKOPPELING
+              ================================================================ */}
           {showManageModal && (
             <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
               <div
@@ -5099,6 +5447,7 @@ function ShoppingListApp() {
                   </button>
                 </div>
 
+                {/* 1-klik Back-up blok */}
                 <div
                   className={`p-4 rounded-2xl border mb-5 space-y-2.5 ${
                     isDark
@@ -5109,13 +5458,13 @@ function ShoppingListApp() {
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                       <Download className="w-3.5 h-3.5 text-[#C96446]" />
-                      <span>1-klik Back-upcode</span>
+                      <span>1-klik Back-up voor overstap naar Vercel</span>
                     </h3>
                   </div>
                   <p className="text-xs opacity-75">
                     Kopieer hiermee jullie volledige huishouden (accounts,
                     wachtwoorden, gerechten, vaste boodschappen én huidige lijst)
-                    als veilige reservekopie.
+                    om op jullie vaste Vercel-adres direct terug te zetten.
                   </p>
                   <button
                     type="button"
@@ -5145,6 +5494,7 @@ function ShoppingListApp() {
                   )}
                 </div>
 
+                {/* Gezinsleden */}
                 <div className="mb-5">
                   <h3 className="text-xs font-bold uppercase tracking-wider opacity-70 mb-2 flex items-center gap-1.5">
                     <UserPlus className="w-3.5 h-3.5" />
@@ -5169,6 +5519,7 @@ function ShoppingListApp() {
                   </div>
                 </div>
 
+                {/* Gezinswachtwoord wijzigen */}
                 <form
                   onSubmit={handleUpdateFamilyPassword}
                   className="pt-4 border-t border-stone-200/50 dark:border-emerald-900/40 space-y-3"
@@ -5204,6 +5555,7 @@ function ShoppingListApp() {
                   )}
                 </form>
 
+                {/* Siri / Google Assistent URL-snelkoppeling */}
                 <div className="mt-5 pt-4 border-t border-stone-200/50 dark:border-emerald-900/40 space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
                     <Mic className="w-3.5 h-3.5 text-[#C96446]" />
@@ -5250,12 +5602,216 @@ function ShoppingListApp() {
               </div>
             </div>
           )}
+
+          {/* ================================================================
+              MODAL: STAPSGEWIJZE KOOKMODUS (SCHERM BLIJFT WAKKER)
+              ================================================================ */}
+          {cookingRecipe && (
+            <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+              <div
+                className={`w-full max-w-2xl rounded-3xl p-5 sm:p-6 border shadow-2xl max-h-[92vh] overflow-y-auto space-y-5 ${
+                  isDark
+                    ? 'bg-[#141F1B] border-emerald-800/60 text-[#F2EFE9]'
+                    : 'bg-white border-[#E5DFD5] text-[#1C2420]'
+                }`}
+              >
+                {/* Header van Kookweergave */}
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#C96446]">
+                        <ChefHat className="w-3.5 h-3.5" />
+                        <span>Kookmodus · Scherm blijft wakker</span>
+                      </span>
+                      {cookingRecipe.prepTime && (
+                        <span className="inline-flex items-center gap-1 text-[11px] opacity-70">
+                          <Clock className="w-3 h-3" />
+                          {cookingRecipe.prepTime}
+                        </span>
+                      )}
+                    </div>
+                    <h2
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                      className="text-xl sm:text-2xl font-bold"
+                    >
+                      {cookingRecipe.title}
+                    </h2>
+                    {cookingRecipe.creator && (
+                      <p className="text-xs font-medium text-[#C96446] mt-0.5">
+                        {cookingRecipe.creator}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCookingRecipe(null)}
+                    className="p-2 rounded-xl opacity-60 hover:opacity-100"
+                    title="Kookmodus sluiten"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Ouder-tip voor kieskeurige eters */}
+                {cookingRecipe.pickyTip && (
+                  <div
+                    className={`p-3 rounded-2xl text-xs flex items-start gap-2.5 border ${
+                      isDark
+                        ? 'bg-[#0D1411] border-emerald-900/50 text-stone-300'
+                        : 'bg-[#FAF8F5] border-[#EAE4DA] text-stone-700'
+                    }`}
+                  >
+                    <Lightbulb className="w-4 h-4 text-[#C96446] shrink-0 mt-0.5" />
+                    <span>{cookingRecipe.pickyTip}</span>
+                  </div>
+                )}
+
+                {/* Benodigde ingrediënten overzicht */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider opacity-75">
+                      Ingrediënten (2 volw. + 2 kids)
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = cookingRecipe;
+                        setCookingRecipe(null);
+                        handleAddRecipeToShoppingList(target);
+                      }}
+                      className="text-xs font-semibold text-[#C96446] hover:underline flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Zet op boodschappenlijst</span>
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(cookingRecipe.ingredients || []).map((ing, idx) => (
+                      <span
+                        key={idx}
+                        className={`px-2.5 py-1 rounded-full text-xs border ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/50 text-stone-200'
+                            : 'bg-[#FAF8F5] border-[#E5DFD5] text-stone-800'
+                        }`}
+                      >
+                        <strong>{ing.quantity ? `${ing.quantity} ` : ''}</strong>
+                        {ing.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Stapsgewijze bereiding (afvinkbaar tijdens het koken) */}
+                {cookingRecipe.steps && cookingRecipe.steps.length > 0 ? (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
+                        <CheckSquare className="w-3.5 h-3.5 text-[#C96446]" />
+                        <span>
+                          Bereidingsstappen (tik op een stap om af te vinken)
+                        </span>
+                      </h3>
+                      <span className="text-xs opacity-60">
+                        {
+                          Object.values(completedCookingSteps).filter(Boolean)
+                            .length
+                        }
+                        /{cookingRecipe.steps.length}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {cookingRecipe.steps.map((stepText, idx) => {
+                        const done = Boolean(completedCookingSteps[idx]);
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => toggleCookingStep(idx)}
+                            className={`w-full text-left p-3.5 rounded-2xl border flex items-start gap-3 transition ${
+                              done
+                                ? isDark
+                                  ? 'bg-[#0D1411]/50 border-emerald-900/30 opacity-55'
+                                  : 'bg-[#FAF8F5]/70 border-[#EAE4DA] opacity-55'
+                                : isDark
+                                ? 'bg-[#0D1411] border-emerald-800/60 hover:border-emerald-500'
+                                : 'bg-[#FAF8F5] border-[#DFD8CC] hover:border-[#16382B]'
+                            }`}
+                          >
+                            <span
+                              className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition ${
+                                done
+                                  ? isDark
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-[#16382B] text-white'
+                                  : 'bg-[#C96446] text-white'
+                              }`}
+                            >
+                              {done ? <Check className="w-3.5 h-3.5" /> : idx + 1}
+                            </span>
+                            <span
+                              className={`text-sm leading-relaxed ${
+                                done ? 'line-through' : ''
+                              }`}
+                            >
+                              {stepText}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs opacity-75">
+                    Bij dit eigen gerecht zijn nog geen losse kookstappen
+                    ingevuld.
+                  </p>
+                )}
+
+                {/* Eventuele externe recept-link */}
+                {cookingRecipe.sourceUrl && (
+                  <div className="pt-1">
+                    <a
+                      href={cookingRecipe.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold border transition ${
+                        isDark
+                          ? 'bg-[#0D1411] border-emerald-800/60 text-emerald-300 hover:bg-emerald-950/50'
+                          : 'bg-[#EEF5F0] border-[#C9DEC9] text-[#16382B] hover:bg-[#E2EFE6]'
+                      }`}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open originele receptpagina</span>
+                    </a>
+                  </div>
+                )}
+
+                {/* Sluitknop */}
+                <div className="flex justify-end pt-2 border-t border-stone-200/50 dark:border-emerald-900/40">
+                  <button
+                    type="button"
+                    onClick={() => setCookingRecipe(null)}
+                    className={`px-5 py-2.5 rounded-2xl text-xs font-semibold text-white ${
+                      isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                    }`}
+                  >
+                    Klaar met koken
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
   );
 }
 
+// ============================================================================
+// SUBCOMPONENT: INDIVIDUELE BOODSCHAPPENREGEL (MET INLINE BEWERKEN)
+// ============================================================================
 function ShoppingItemRow({
   item,
   isDark,
@@ -5284,6 +5840,7 @@ function ShoppingItemRow({
       }`}
     >
       <div className="px-3.5 py-3 flex items-center justify-between gap-3">
+        {/* Afvinkcirkel */}
         <button
           type="button"
           onClick={onToggle}
@@ -5295,6 +5852,7 @@ function ShoppingItemRow({
           title="Afvinken"
         />
 
+        {/* Klik op naam/notitie/aantal om inline te bewerken */}
         <button
           type="button"
           onClick={onStartEdit}
@@ -5337,6 +5895,7 @@ function ShoppingItemRow({
           )}
         </button>
 
+        {/* Actieknoppen rechts */}
         <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
@@ -5377,12 +5936,14 @@ function ShoppingItemRow({
         </div>
       </div>
 
+      {/* Uitklapbare Inline Bewerkingsbalk (- / + aantal, notitie & zelflerend gangpad) */}
       {isEditing && (
         <div
           className={`px-3.5 pb-3 pt-2 border-t flex flex-wrap items-center gap-2 ${
             isDark ? 'border-emerald-900/40' : 'border-[#EFECE6]'
           }`}
         >
+          {/* - / + Aantal knoppen */}
           <div
             className={`inline-flex items-center rounded-xl border p-0.5 ${
               isDark
@@ -5419,6 +5980,7 @@ function ShoppingItemRow({
             </button>
           </div>
 
+          {/* Notitie invoerveld */}
           <input
             type="text"
             value={noteDraft}
@@ -5443,6 +6005,7 @@ function ShoppingItemRow({
             }`}
           />
 
+          {/* Gangpad wijzigen (slaat ook op in zelflerend geheugen!) */}
           <select
             value={item.aisle || 'overig'}
             onChange={(e) => onUpdateItem({ aisle: e.target.value })}
