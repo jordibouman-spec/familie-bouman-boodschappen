@@ -4296,7 +4296,7 @@ function ShoppingListApp() {
                       >
                         {totalCount === 0
                           ? 'Lijst is nog leeg'
-                          : `${checkedCount} van ${totalCount} gehaald`}
+                          : `${checkedCount} van ${totalCount} gekocht`}
                       </h2>
                       <p className="text-xs opacity-70 mt-0.5">
                         {uncheckedItems.length === 0 && totalCount > 0
