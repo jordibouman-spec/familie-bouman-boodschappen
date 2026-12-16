@@ -64,6 +64,7 @@ import {
   ChefHat,
   ExternalLink,
   CheckSquare,
+  GripVertical,
 } from 'lucide-react';
 
 // ============================================================================
@@ -1325,6 +1326,18 @@ function ShoppingListApp() {
 
   // Inline bewerken van een bestaand item
   const [editingItemId, setEditingItemId] = useState(null);
+
+  // Drag & Drop status (voor muis én touch/telefoon naar gangpaden & winkels)
+  const [draggingItem, setDraggingItem] = useState(null);
+  const [dragOverTarget, setDragOverTarget] = useState(null); // { type: 'aisle' | 'shop', id: string }
+  const [moveFeedback, setMoveFeedback] = useState('');
+  const touchDragStateRef = useRef({
+    active: false,
+    item: null,
+    startX: 0,
+    startY: 0,
+    timerId: null,
+  });
 
   // Siri / Google Assistent URL-snelkoppeling (?add=...)
   const [pendingUrlAddItems, setPendingUrlAddItems] = useState([]);
@@ -2928,6 +2941,131 @@ function ShoppingListApp() {
     }
   };
 
+  // Verplaats een item via slepen (drag & drop) naar een ander gangpad of andere lijst
+  const handleMoveItemByDrop = async (item, target) => {
+    if (!item || !target || !db || !firebaseUser || !session?.roomCode) return;
+
+    if (target.type === 'aisle') {
+      const nextAisle = target.id;
+      if ((item.aisle || 'overig') === nextAisle) return;
+      const aisleMeta = getAisleMeta(nextAisle);
+      await updateItemDetails(item, { aisle: nextAisle });
+      setMoveFeedback(
+        `"${item.name}" verplaatst naar ${aisleMeta.emoji} ${aisleMeta.label} (onthouden voor volgende keer!)`
+      );
+      setTimeout(() => setMoveFeedback(''), 3800);
+    } else if (target.type === 'shop') {
+      const nextListId = target.id;
+      if ((item.listId || 'supermarkt') === nextListId) return;
+      const shopMeta =
+        SHOP_LISTS.find((s) => s.id === nextListId) || SHOP_LISTS[0];
+      await updateItemDetails(item, { listId: nextListId });
+      setMoveFeedback(
+        `"${item.name}" verplaatst naar ${shopMeta.emoji} ${shopMeta.label}`
+      );
+      setTimeout(() => setMoveFeedback(''), 3800);
+    }
+  };
+
+  // Touch drag-and-drop listeners voor telefoons & tablets
+  useEffect(() => {
+    if (!draggingItem) return;
+
+    const findDropTargetAtPoint = (clientX, clientY) => {
+      const els = document.elementsFromPoint(clientX, clientY);
+      for (const el of els) {
+        const dropEl = el.closest('[data-drop-type][data-drop-id]');
+        if (dropEl) {
+          return {
+            type: dropEl.getAttribute('data-drop-type'),
+            id: dropEl.getAttribute('data-drop-id'),
+          };
+        }
+      }
+      return null;
+    };
+
+    const handleTouchMove = (e) => {
+      if (!touchDragStateRef.current.active) return;
+      if (e.cancelable) e.preventDefault();
+      const touch = e.touches[0];
+      if (!touch) return;
+      const target = findDropTargetAtPoint(touch.clientX, touch.clientY);
+      setDragOverTarget(target);
+    };
+
+    const handleTouchEnd = async (e) => {
+      if (!touchDragStateRef.current.active) return;
+      const touch = e.changedTouches[0];
+      const finalTarget = touch
+        ? findDropTargetAtPoint(touch.clientX, touch.clientY)
+        : dragOverTarget;
+      const droppedItem = touchDragStateRef.current.item;
+
+      touchDragStateRef.current.active = false;
+      touchDragStateRef.current.item = null;
+      setDraggingItem(null);
+      setDragOverTarget(null);
+
+      if (droppedItem && finalTarget) {
+        await handleMoveItemByDrop(droppedItem, finalTarget);
+      }
+    };
+
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', handleTouchEnd);
+    window.addEventListener('touchcancel', handleTouchEnd);
+
+    return () => {
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }, [draggingItem, dragOverTarget, householdMeta, session]);
+
+  const startTouchDragHold = (item, e) => {
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    if (touchDragStateRef.current.timerId) {
+      clearTimeout(touchDragStateRef.current.timerId);
+    }
+    touchDragStateRef.current.startX = touch.clientX;
+    touchDragStateRef.current.startY = touch.clientY;
+    touchDragStateRef.current.item = item;
+    touchDragStateRef.current.timerId = setTimeout(() => {
+      touchDragStateRef.current.active = true;
+      setDraggingItem(item);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        try {
+          navigator.vibrate(25);
+        } catch {
+          // Negeer
+        }
+      }
+    }, 180);
+  };
+
+  const cancelTouchDragHoldIfMovedEarly = (e) => {
+    if (touchDragStateRef.current.active) return;
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    const dx = Math.abs(touch.clientX - touchDragStateRef.current.startX);
+    const dy = Math.abs(touch.clientY - touchDragStateRef.current.startY);
+    if (dx > 10 || dy > 10) {
+      if (touchDragStateRef.current.timerId) {
+        clearTimeout(touchDragStateRef.current.timerId);
+        touchDragStateRef.current.timerId = null;
+      }
+    }
+  };
+
+  const clearTouchDragHold = () => {
+    if (touchDragStateRef.current.timerId) {
+      clearTimeout(touchDragStateRef.current.timerId);
+      touchDragStateRef.current.timerId = null;
+    }
+  };
+
   const deleteShoppingItem = async (itemId) => {
     if (!db || !firebaseUser || !session?.roomCode) return;
     if (editingItemId === itemId) setEditingItemId(null);
@@ -4175,7 +4313,7 @@ function ShoppingListApp() {
 
           {/* Hoofdinhoud */}
           <main className="max-w-3xl mx-auto px-4 pt-4 pb-44 space-y-4">
-            {/* Meldingen voor Winkelmodus / URL-snelkoppeling / Recept-acties */}
+            {/* Meldingen voor Winkelmodus / URL-snelkoppeling / Recept-acties / Verslepen */}
             {wakeLockMessage && (
               <div
                 className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border flex items-center justify-between gap-2 ${
@@ -4198,7 +4336,7 @@ function ShoppingListApp() {
               </div>
             )}
 
-            {(urlShortcutNotice || recipeFeedback) && (
+            {(urlShortcutNotice || recipeFeedback || moveFeedback) && (
               <div
                 className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border flex items-center justify-between gap-2 ${
                   isDark
@@ -4208,13 +4346,16 @@ function ShoppingListApp() {
               >
                 <span className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>{urlShortcutNotice || recipeFeedback}</span>
+                  <span>
+                    {moveFeedback || urlShortcutNotice || recipeFeedback}
+                  </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => {
                     setUrlShortcutNotice('');
                     setRecipeFeedback('');
+                    setMoveFeedback('');
                   }}
                   className="opacity-60 hover:opacity-100"
                 >
@@ -4362,18 +4503,61 @@ function ShoppingListApp() {
                   {SHOP_LISTS.map((shop) => {
                     const active = activeShopList === shop.id;
                     const count = listCountsByShop[shop.id] || 0;
+                    const isDropHovered =
+                      dragOverTarget?.type === 'shop' &&
+                      dragOverTarget?.id === shop.id;
+                    const isDropCandidate =
+                      Boolean(draggingItem) && !active;
+
                     return (
                       <button
                         key={shop.id}
                         type="button"
+                        data-drop-type="shop"
+                        data-drop-id={shop.id}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (
+                            dragOverTarget?.type !== 'shop' ||
+                            dragOverTarget?.id !== shop.id
+                          ) {
+                            setDragOverTarget({ type: 'shop', id: shop.id });
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (
+                            dragOverTarget?.type === 'shop' &&
+                            dragOverTarget?.id === shop.id
+                          ) {
+                            setDragOverTarget(null);
+                          }
+                        }}
+                        onDrop={async (e) => {
+                          e.preventDefault();
+                          const itemToMove = draggingItem;
+                          setDraggingItem(null);
+                          setDragOverTarget(null);
+                          if (itemToMove) {
+                            await handleMoveItemByDrop(itemToMove, {
+                              type: 'shop',
+                              id: shop.id,
+                            });
+                          }
+                        }}
                         onClick={() => {
                           setActiveShopList(shop.id);
                           setSelectedAisleFilter('all');
                           setConfirmClearAll(false);
                           setEditingItemId(null);
                         }}
-                        className={`px-3 py-2 rounded-2xl text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition ${
-                          active
+                        className={`px-3 py-2 rounded-2xl text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition-all ${
+                          isDropHovered
+                            ? 'bg-[#C96446] border-[#C96446] text-white scale-105 shadow-md'
+                            : isDropCandidate
+                            ? isDark
+                              ? 'bg-emerald-950/70 border-dashed border-emerald-400 text-emerald-200'
+                              : 'bg-[#FFF5F1] border-dashed border-[#C96446] text-[#16382B]'
+                            : active
                             ? isDark
                               ? 'bg-[#1F312B] border-emerald-500/60 text-emerald-300'
                               : 'bg-[#16382B]/10 border-[#16382B] text-[#16382B]'
@@ -5079,24 +5263,24 @@ function ShoppingListApp() {
                       <p className="text-xs opacity-70 mt-0.5">
                         {uncheckedItems.length === 0 && totalCount > 0
                           ? 'Alles zit in het mandje!'
-                          : `Nog ${uncheckedItems.length} te gaan`}
+                          : `${uncheckedItems.length} producten nog te pakken`}
                       </p>
                     </div>
                   </div>
 
-                  {/* Snelle Actieknoppen */}
+                  {/* Snelle Acties Bento Tegel */}
                   <div
-                    className={`sm:col-span-5 rounded-3xl p-4 border flex flex-col justify-between gap-2.5 ${
+                    className={`sm:col-span-5 rounded-3xl p-4 border flex flex-col justify-between gap-2 ${
                       isDark
                         ? 'bg-[#141F1B] border-emerald-900/40'
                         : 'bg-white border-[#E5DFD5] shadow-sm'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setShowStaplesDrawer((v) => !v)}
-                        className={`flex-1 py-2 px-3 rounded-2xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition ${
+                        className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition ${
                           showStaplesDrawer
                             ? 'bg-[#C96446] text-white border-[#C96446]'
                             : isDark
@@ -5104,96 +5288,90 @@ function ShoppingListApp() {
                             : 'bg-[#FAF8F5] border-[#DFD8CC] hover:bg-[#F0ECE4]'
                         }`}
                       >
-                        <Star className="w-3.5 h-3.5" />
-                        <span>Vaste ({staples.length})</span>
+                        <Star className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Vast ({staples.length})</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => openVoiceModal(false)}
-                        className={`flex-1 py-2 px-3 rounded-2xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition ${
+                        className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition ${
                           isDark
                             ? 'bg-[#0D1411] border-emerald-900/60 hover:bg-[#1B2A24]'
                             : 'bg-[#FAF8F5] border-[#DFD8CC] hover:bg-[#F0ECE4]'
                         }`}
+                        title="Plak een lijstje uit Google Keep of WhatsApp"
                       >
                         <ClipboardPaste className="w-3.5 h-3.5 text-[#C96446]" />
-                        <span>Keep / Plak</span>
+                        <span>Plakken</span>
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setGroupByAisle((g) => !g)}
-                        className={`flex-1 py-2 px-3 rounded-2xl text-xs font-semibold border transition ${
+                        className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-medium border transition ${
                           isDark
-                            ? 'bg-[#0D1411] border-emerald-900/60 hover:bg-[#1B2A24]'
-                            : 'bg-[#FAF8F5] border-[#DFD8CC] hover:bg-[#F0ECE4]'
+                            ? 'border-emerald-900/40 opacity-80 hover:opacity-100'
+                            : 'border-[#E5DFD5] opacity-80 hover:opacity-100'
                         }`}
                       >
-                        {groupByAisle ? 'Per gangpad' : 'Platte lijst'}
+                        {groupByAisle ? 'Op gangpad' : 'Chronologisch'}
                       </button>
 
                       {totalCount > 0 && (
                         <button
                           type="button"
-                          onClick={() => setConfirmClearAll((c) => !c)}
-                          className="py-2 px-3 rounded-2xl text-xs font-semibold border border-red-500/30 text-red-500 hover:bg-red-500/10 transition flex items-center gap-1"
+                          onClick={() => setConfirmClearAll(true)}
+                          className="py-1.5 px-2.5 rounded-xl text-[11px] font-semibold text-red-500 hover:bg-red-500/10 transition"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Legen</span>
+                          Lijst legen
                         </button>
                       )}
                     </div>
                   </div>
                 </section>
 
-                {/* Inline bevestigingsbalk voor Lijst legen */}
-                {confirmClearAll && totalCount > 0 && (
-                  <div
-                    className={`rounded-2xl p-3.5 border flex flex-wrap items-center justify-between gap-3 ${
-                      isDark
-                        ? 'bg-red-950/40 border-red-800/50 text-red-200'
-                        : 'bg-red-50 border-red-200 text-red-900'
-                    }`}
-                  >
-                    <span className="text-xs font-semibold">
-                      Alle {totalCount} boodschappen op deze lijst wissen?
+                {/* Bevestigingsbalk voor Lijst legen */}
+                {confirmClearAll && (
+                  <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-red-600 dark:text-red-300">
+                      Alle {totalCount} items van deze lijst verwijderen?
                     </span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setConfirmClearAll(false)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/80 text-stone-800 hover:bg-white"
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold opacity-75"
                       >
                         Annuleren
                       </button>
                       <button
                         type="button"
                         onClick={clearEntireList}
-                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white"
                       >
-                        Ja, alles wissen
+                        Ja, leegmaken
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* Vaste boodschappen (Snelkeuzebalk) */}
+                {/* Uitklapbare Vaste Boodschappen (Staples) */}
                 {showStaplesDrawer && (
                   <div
-                    className={`rounded-3xl p-4 border space-y-2.5 ${
+                    className={`rounded-3xl p-4 border space-y-3 ${
                       isDark
-                        ? 'bg-[#141F1B] border-emerald-900/40'
-                        : 'bg-white border-[#E5DFD5]'
+                        ? 'bg-[#141F1B] border-emerald-800/50'
+                        : 'bg-white border-[#E5DFD5] shadow-sm'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
-                        <Star className="w-3.5 h-3.5 text-[#C96446]" />
-                        Vaste boodschappen (tik om toe te voegen)
-                      </span>
+                      <h3 className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
+                        <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                        <span>Vaste boodschappen (1 tik om toe te voegen)</span>
+                      </h3>
                       <button
                         type="button"
                         onClick={() => setShowStaplesDrawer(false)}
@@ -5202,20 +5380,21 @@ function ShoppingListApp() {
                         <X className="w-4 h-4" />
                       </button>
                     </div>
+
                     {staples.length === 0 ? (
                       <p className="text-xs opacity-70">
-                        Nog geen vaste boodschappen. Klik op het sterretje naast
-                        een product op de lijst om het hier te bewaren.
+                        Tik op het sterretje (☆) naast een product op je lijst
+                        om het hier als vaste boodschap te bewaren.
                       </p>
                     ) : (
                       <div className="flex flex-wrap gap-2">
-                        {staples.map((s) => {
-                          const meta = getAisleMeta(s.aisle);
+                        {staples.map((st) => {
+                          const meta = getAisleMeta(st.aisle);
                           return (
                             <button
-                              key={s.id}
+                              key={st.id}
                               type="button"
-                              onClick={() => addFromStaple(s)}
+                              onClick={() => addFromStaple(st)}
                               className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 transition active:scale-95 ${
                                 isDark
                                   ? 'bg-[#0D1411] border-emerald-800/60 hover:border-emerald-400'
@@ -5223,7 +5402,7 @@ function ShoppingListApp() {
                               }`}
                             >
                               <span>{meta.emoji}</span>
-                              <span>{s.name}</span>
+                              <span>{st.name}</span>
                               <Plus className="w-3 h-3 opacity-60" />
                             </button>
                           );
@@ -5233,7 +5412,7 @@ function ShoppingListApp() {
                   </div>
                 )}
 
-                {/* Horizontaal scrollbare Gangpad-filterpills */}
+                {/* Horizontaal scrollbare Gangpad-filterpills (ook dropzones voor slepen!) */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
                   <button
                     type="button"
@@ -5254,13 +5433,57 @@ function ShoppingListApp() {
                   {AISLES.map((aisle) => {
                     const count = aisleCounts[aisle.id] || 0;
                     const active = selectedAisleFilter === aisle.id;
+                    const isDropHovered =
+                      dragOverTarget?.type === 'aisle' &&
+                      dragOverTarget?.id === aisle.id;
+                    const isDropCandidate =
+                      Boolean(draggingItem) &&
+                      (draggingItem.aisle || 'overig') !== aisle.id;
+
                     return (
                       <button
                         key={aisle.id}
                         type="button"
+                        data-drop-type="aisle"
+                        data-drop-id={aisle.id}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (
+                            dragOverTarget?.type !== 'aisle' ||
+                            dragOverTarget?.id !== aisle.id
+                          ) {
+                            setDragOverTarget({ type: 'aisle', id: aisle.id });
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (
+                            dragOverTarget?.type === 'aisle' &&
+                            dragOverTarget?.id === aisle.id
+                          ) {
+                            setDragOverTarget(null);
+                          }
+                        }}
+                        onDrop={async (e) => {
+                          e.preventDefault();
+                          const itemToMove = draggingItem;
+                          setDraggingItem(null);
+                          setDragOverTarget(null);
+                          if (itemToMove) {
+                            await handleMoveItemByDrop(itemToMove, {
+                              type: 'aisle',
+                              id: aisle.id,
+                            });
+                          }
+                        }}
                         onClick={() => setSelectedAisleFilter(aisle.id)}
-                        className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap border flex items-center gap-1.5 transition ${
-                          active
+                        className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap border flex items-center gap-1.5 transition-all ${
+                          isDropHovered
+                            ? 'bg-[#C96446] text-white border-[#C96446] scale-105 shadow-md'
+                            : isDropCandidate
+                            ? isDark
+                              ? 'bg-emerald-950/70 border-dashed border-emerald-400 text-emerald-200'
+                              : 'bg-[#FFF5F1] border-dashed border-[#C96446] text-[#16382B]'
+                            : active
                             ? isDark
                               ? 'bg-emerald-600 text-white border-emerald-500'
                               : 'bg-[#16382B] text-white border-[#16382B]'
@@ -5287,6 +5510,123 @@ function ShoppingListApp() {
                   })}
                 </div>
 
+                {/* Sleep-doelpaneel: verschijnt automatisch zodra je een item vastpakt */}
+                {draggingItem && (
+                  <div
+                    className={`rounded-3xl p-4 border-2 border-dashed space-y-3 transition-all ${
+                      isDark
+                        ? 'bg-[#141F1B]/95 border-emerald-500/70 shadow-xl'
+                        : 'bg-white/95 border-[#C96446] shadow-lg'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#C96446]">
+                        Sleep "{draggingItem.name}" naar een andere winkel of
+                        gangpad:
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraggingItem(null);
+                          setDragOverTarget(null);
+                        }}
+                        className="text-xs opacity-60 hover:opacity-100"
+                      >
+                        Sluiten
+                      </button>
+                    </div>
+
+                    {/* Winkel-doelen */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {SHOP_LISTS.filter(
+                        (s) => s.id !== (draggingItem.listId || 'supermarkt')
+                      ).map((shop) => {
+                        const hovered =
+                          dragOverTarget?.type === 'shop' &&
+                          dragOverTarget?.id === shop.id;
+                        return (
+                          <div
+                            key={shop.id}
+                            data-drop-type="shop"
+                            data-drop-id={shop.id}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              setDragOverTarget({ type: 'shop', id: shop.id });
+                            }}
+                            onDrop={async (e) => {
+                              e.preventDefault();
+                              const itemToMove = draggingItem;
+                              setDraggingItem(null);
+                              setDragOverTarget(null);
+                              if (itemToMove) {
+                                await handleMoveItemByDrop(itemToMove, {
+                                  type: 'shop',
+                                  id: shop.id,
+                                });
+                              }
+                            }}
+                            className={`px-3 py-2 rounded-xl text-xs font-semibold border transition ${
+                              hovered
+                                ? 'bg-[#C96446] text-white border-[#C96446] scale-105'
+                                : isDark
+                                ? 'bg-[#0D1411] border-emerald-800/70 text-emerald-200'
+                                : 'bg-[#FAF8F5] border-[#DFD8CC] text-[#16382B]'
+                            }`}
+                          >
+                            {shop.emoji} Naar {shop.label}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Gangpad-doelen */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {AISLES.filter(
+                        (a) => a.id !== (draggingItem.aisle || 'overig')
+                      ).map((aisle) => {
+                        const hovered =
+                          dragOverTarget?.type === 'aisle' &&
+                          dragOverTarget?.id === aisle.id;
+                        return (
+                          <div
+                            key={aisle.id}
+                            data-drop-type="aisle"
+                            data-drop-id={aisle.id}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              setDragOverTarget({
+                                type: 'aisle',
+                                id: aisle.id,
+                              });
+                            }}
+                            onDrop={async (e) => {
+                              e.preventDefault();
+                              const itemToMove = draggingItem;
+                              setDraggingItem(null);
+                              setDragOverTarget(null);
+                              if (itemToMove) {
+                                await handleMoveItemByDrop(itemToMove, {
+                                  type: 'aisle',
+                                  id: aisle.id,
+                                });
+                              }
+                            }}
+                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                              hovered
+                                ? 'bg-[#C96446] text-white border-[#C96446] scale-105'
+                                : isDark
+                                ? 'bg-[#0D1411] border-emerald-900/60 text-stone-200'
+                                : 'bg-[#FAF8F5] border-[#E5DFD5] text-stone-700'
+                            }`}
+                          >
+                            {aisle.emoji} {aisle.shortLabel}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Te kopen producten */}
                 {filteredUnchecked.length === 0 ? (
                   <div
@@ -5312,42 +5652,101 @@ function ShoppingListApp() {
                     </p>
                   </div>
                 ) : groupByAisle && selectedAisleFilter === 'all' ? (
-                  groupedByAisle.map((group) => (
-                    <div key={group.id} className="space-y-2">
-                      <div className="flex items-center justify-between px-1">
-                        <span className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
-                          <span>{group.emoji}</span>
-                          <span>{group.label}</span>
-                        </span>
-                        <span className="text-xs opacity-50">
-                          {group.items.length}
-                        </span>
-                      </div>
+                  groupedByAisle.map((group) => {
+                    const isGroupDropHovered =
+                      dragOverTarget?.type === 'aisle' &&
+                      dragOverTarget?.id === group.id;
+                    return (
+                      <div
+                        key={group.id}
+                        data-drop-type="aisle"
+                        data-drop-id={group.id}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (
+                            dragOverTarget?.type !== 'aisle' ||
+                            dragOverTarget?.id !== group.id
+                          ) {
+                            setDragOverTarget({
+                              type: 'aisle',
+                              id: group.id,
+                            });
+                          }
+                        }}
+                        onDragLeave={() => {
+                          if (
+                            dragOverTarget?.type === 'aisle' &&
+                            dragOverTarget?.id === group.id
+                          ) {
+                            setDragOverTarget(null);
+                          }
+                        }}
+                        onDrop={async (e) => {
+                          e.preventDefault();
+                          const itemToMove = draggingItem;
+                          setDraggingItem(null);
+                          setDragOverTarget(null);
+                          if (itemToMove) {
+                            await handleMoveItemByDrop(itemToMove, {
+                              type: 'aisle',
+                              id: group.id,
+                            });
+                          }
+                        }}
+                        className={`space-y-2 rounded-3xl transition-all ${
+                          isGroupDropHovered
+                            ? isDark
+                              ? 'p-2.5 bg-emerald-950/50 ring-2 ring-[#C96446]'
+                              : 'p-2.5 bg-[#FFF5F1] ring-2 ring-[#C96446]'
+                            : ''
+                        }`}
+                      >
+                        <div className="flex items-center justify-between px-1">
+                          <span className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
+                            <span>{group.emoji}</span>
+                            <span>{group.label}</span>
+                          </span>
+                          <span className="text-xs opacity-50">
+                            {group.items.length}
+                          </span>
+                        </div>
 
-                      <div className="space-y-2">
-                        {group.items.map((item) => (
-                          <ShoppingItemRow
-                            key={item.id}
-                            item={item}
-                            isDark={isDark}
-                            isEditing={editingItemId === item.id}
-                            isStaple={isItemStaple(item.name)}
-                            onStartEdit={() =>
-                              setEditingItemId((prev) =>
-                                prev === item.id ? null : item.id
-                              )
-                            }
-                            onUpdateItem={(patch) =>
-                              updateItemDetails(item, patch)
-                            }
-                            onToggle={() => toggleItemChecked(item)}
-                            onToggleStaple={() => toggleStaple(item)}
-                            onDelete={() => deleteShoppingItem(item.id)}
-                          />
-                        ))}
+                        <div className="space-y-2">
+                          {group.items.map((item) => (
+                            <ShoppingItemRow
+                              key={item.id}
+                              item={item}
+                              isDark={isDark}
+                              isDragging={draggingItem?.id === item.id}
+                              isEditing={editingItemId === item.id}
+                              isStaple={isItemStaple(item.name)}
+                              onDragStart={() => setDraggingItem(item)}
+                              onDragEnd={() => {
+                                setDraggingItem(null);
+                                setDragOverTarget(null);
+                              }}
+                              onTouchGripStart={(e) =>
+                                startTouchDragHold(item, e)
+                              }
+                              onTouchGripMove={cancelTouchDragHoldIfMovedEarly}
+                              onTouchGripEnd={clearTouchDragHold}
+                              onStartEdit={() =>
+                                setEditingItemId((prev) =>
+                                  prev === item.id ? null : item.id
+                                )
+                              }
+                              onUpdateItem={(patch) =>
+                                updateItemDetails(item, patch)
+                              }
+                              onToggle={() => toggleItemChecked(item)}
+                              onToggleStaple={() => toggleStaple(item)}
+                              onDelete={() => deleteShoppingItem(item.id)}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="space-y-2">
                     {filteredUnchecked.map((item) => (
@@ -5355,9 +5754,18 @@ function ShoppingListApp() {
                         key={item.id}
                         item={item}
                         isDark={isDark}
+                        isDragging={draggingItem?.id === item.id}
                         isEditing={editingItemId === item.id}
                         showAisleBadge
                         isStaple={isItemStaple(item.name)}
+                        onDragStart={() => setDraggingItem(item)}
+                        onDragEnd={() => {
+                          setDraggingItem(null);
+                          setDragOverTarget(null);
+                        }}
+                        onTouchGripStart={(e) => startTouchDragHold(item, e)}
+                        onTouchGripMove={cancelTouchDragHoldIfMovedEarly}
+                        onTouchGripEnd={clearTouchDragHold}
                         onStartEdit={() =>
                           setEditingItemId((prev) =>
                             prev === item.id ? null : item.id
@@ -6341,14 +6749,20 @@ function ShoppingListApp() {
 }
 
 // ============================================================================
-// SUBCOMPONENT: INDIVIDUELE BOODSCHAPPENREGEL (MET INLINE BEWERKEN)
+// SUBCOMPONENT: INDIVIDUELE BOODSCHAPPENREGEL (MET INLINE BEWERKEN & SLEPEN)
 // ============================================================================
 function ShoppingItemRow({
   item,
   isDark,
+  isDragging = false,
   isEditing = false,
   showAisleBadge = false,
   isStaple = false,
+  onDragStart,
+  onDragEnd,
+  onTouchGripStart,
+  onTouchGripMove,
+  onTouchGripEnd,
   onStartEdit,
   onUpdateItem,
   onToggle,
@@ -6364,13 +6778,37 @@ function ShoppingItemRow({
 
   return (
     <div
+      draggable
+      onDragStart={(e) => {
+        try {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', item.id);
+        } catch {
+          // Negeer
+        }
+        onDragStart?.();
+      }}
+      onDragEnd={() => onDragEnd?.()}
       className={`group rounded-2xl border transition-all ${
-        isDark
+        isDragging
+          ? 'opacity-50 scale-[0.98] ring-2 ring-[#C96446]'
+          : isDark
           ? 'bg-[#141F1B] border-emerald-900/40 hover:border-emerald-700/70'
           : 'bg-white border-[#E5DFD5] hover:border-[#C8BFB0] shadow-xs'
       }`}
     >
-      <div className="px-3.5 py-3 flex items-center justify-between gap-3">
+      <div className="px-3 py-3 flex items-center justify-between gap-2.5">
+        {/* Sleep-handvat (voor muis & telefoon touch-slepen) */}
+        <div
+          onTouchStart={onTouchGripStart}
+          onTouchMove={onTouchGripMove}
+          onTouchEnd={onTouchGripEnd}
+          className="p-1 -ml-1 rounded-lg opacity-45 hover:opacity-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
+          title="Sleep naar een ander gangpad of andere winkel"
+        >
+          <GripVertical className="w-4 h-4" />
+        </div>
+
         {/* Afvinkcirkel */}
         <button
           type="button"
