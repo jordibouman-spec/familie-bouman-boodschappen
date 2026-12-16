@@ -1191,4 +1191,4298 @@ function ShoppingListApp() {
   const [wakeLockMessage, setWakeLockMessage] = useState('');
   const wakeLockSentinelRef = useRef(null);
 
-  const [undoToast, setUndoToast
+  const [undoToast, setUndoToast] = useState(null);
+  const undoTimerRef = useRef(null);
+
+  const [duplicatePrompt, setDuplicatePrompt] = useState(null);
+  const [editingItemId, setEditingItemId] = useState(null);
+
+  const [pendingUrlAddItems, setPendingUrlAddItems] = useState([]);
+  const [urlShortcutNotice, setUrlShortcutNotice] = useState('');
+  const [shortcutCopied, setShortcutCopied] = useState(false);
+
+  const [showRecipeForm, setShowRecipeForm] = useState(false);
+  const [showRecipeGenerator, setShowRecipeGenerator] = useState(false);
+  const [generatorStrategy, setGeneratorStrategy] = useState('all');
+  const [generatedPicks, setGeneratedPicks] = useState(() =>
+    pickRandomSample(CREDIBLE_FAMILY_RECIPES, 3)
+  );
+  const [recipeTitle, setRecipeTitle] = useState('');
+  const [recipeNote, setRecipeNote] = useState('');
+  const [recipeIngredientsText, setRecipeIngredientsText] = useState('');
+  const [recipeFeedback, setRecipeFeedback] = useState('');
+
+  const [newItemName, setNewItemName] = useState('');
+  const [newItemQty, setNewItemQty] = useState('');
+  const [newItemNote, setNewItemNote] = useState('');
+  const [newItemAisle, setNewItemAisle] = useState('overig');
+  const [aisleManuallySet, setAisleManuallySet] = useState(false);
+  const [showExtraInputs, setShowExtraInputs] = useState(false);
+
+  const [selectedAisleFilter, setSelectedAisleFilter] = useState('all');
+  const [groupByAisle, setGroupByAisle] = useState(true);
+  const [showCheckedSection, setShowCheckedSection] = useState(true);
+  const [showStaplesDrawer, setShowStaplesDrawer] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
+  const [parsedCandidates, setParsedCandidates] = useState([]);
+  const [voiceError, setVoiceError] = useState('');
+  const recognitionRef = useRef(null);
+
+  const [showManageModal, setShowManageModal] = useState(false);
+  const [newFamilyPassInput, setNewFamilyPassInput] = useState('');
+  const [familyPassUpdatedMsg, setFamilyPassUpdatedMsg] = useState('');
+  const [backupCopiedMsg, setBackupCopiedMsg] = useState('');
+  const [backupPreviewText, setBackupPreviewText] = useState('');
+
+  useEffect(() => {
+    const id = 'bouman-google-fonts';
+    if (!document.getElementById(id)) {
+      const link = document.createElement('link');
+      link.id = id;
+      link.rel = 'stylesheet';
+      link.href =
+        'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+      document.head.appendChild(link);
+    }
+
+    const styleId = 'bouman-helper-styles';
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = `.no-scrollbar::-webkit-scrollbar{display:none;}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none;}`;
+      document.head.appendChild(style);
+    }
+
+    try {
+      const metaSpecs = [
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
+        { name: 'apple-mobile-web-app-title', content: 'Familie Bouman' },
+        { name: 'theme-color', content: '#16382B' },
+      ];
+      metaSpecs.forEach(({ name, content }) => {
+        if (!document.querySelector(`meta[name="${name}"]`)) {
+          const m = document.createElement('meta');
+          m.name = name;
+          m.content = content;
+          document.head.appendChild(m);
+        }
+      });
+
+      if (!document.getElementById('bouman-pwa-manifest')) {
+        const iconSvg = encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#16382B"/><text x="38" y="124" fill="#FAF8F5" font-family="Georgia,serif" font-weight="700" font-size="76">FB</text></svg>`
+        );
+        const manifestObj = {
+          name: 'Familie Bouman Boodschappen',
+          short_name: 'Bouman Lijst',
+          start_url: window.location.pathname || '/',
+          display: 'standalone',
+          background_color: '#F7F4EF',
+          theme_color: '#16382B',
+          icons: [
+            {
+              src: `data:image/svg+xml,${iconSvg}`,
+              sizes: '192x192',
+              type: 'image/svg+xml',
+            },
+          ],
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], {
+          type: 'application/manifest+json',
+        });
+        const manifestLink = document.createElement('link');
+        manifestLink.id = 'bouman-pwa-manifest';
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+      }
+    } catch {
+      // Negeer
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const addParam = params.get('add');
+      if (addParam && addParam.trim()) {
+        const parsed = parseMultiItems(addParam);
+        if (parsed.length > 0) {
+          setPendingUrlAddItems(parsed);
+        }
+        params.delete('add');
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${
+          nextSearch ? `?${nextSearch}` : ''
+        }${window.location.hash || ''}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // Negeer
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (session) {
+        window.localStorage.setItem(
+          SAVED_SESSION_STORAGE_KEY,
+          JSON.stringify(session)
+        );
+      } else {
+        window.localStorage.removeItem(SAVED_SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Negeer
+    }
+  }, [session]);
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    setIsOnline(navigator.onLine);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  const ensureFirebaseUser = async () => {
+    if (!auth) {
+      throw new Error(
+        'Database nog niet gekoppeld. Voeg VITE_FIREBASE_CONFIG toe in je Vercel-instellingen.'
+      );
+    }
+    if (auth.currentUser) return auth.currentUser;
+
+    const token =
+      typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    if (token) {
+      try {
+        const res = await signInWithCustomToken(auth, token);
+        return res.user;
+      } catch (err) {
+        console.warn(
+          'Custom token geweigerd, schakel over op anonieme login:',
+          err
+        );
+      }
+    }
+
+    const anonRes = await signInAnonymously(auth);
+    return anonRes.user;
+  };
+
+  useEffect(() => {
+    if (!auth) return;
+    ensureFirebaseUser().catch((err) => {
+      console.error('Firebase achtergrond-auth fout:', err);
+    });
+
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (session || !db || !firebaseUser) return;
+    const room = normalizeRoomCode(roomCodeInput);
+    if (!room) return;
+
+    let cancelled = false;
+    const checkRoom = async () => {
+      try {
+        const ref = doc(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          'bouman_households',
+          room
+        );
+        const snap = await getDoc(ref);
+        if (cancelled) return;
+        if (snap.exists()) {
+          const membersObj = snap.data().members || {};
+          const names = Object.values(membersObj)
+            .map((m) => m.name)
+            .filter(Boolean);
+          setRoomStatusPreview({
+            checked: true,
+            exists: true,
+            memberNames: names,
+          });
+        } else {
+          setRoomStatusPreview({
+            checked: true,
+            exists: false,
+            memberNames: [],
+          });
+        }
+      } catch {
+        // Negeer
+      }
+    };
+
+    const timer = setTimeout(checkRoom, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [roomCodeInput, firebaseUser, session]);
+
+  useEffect(() => {
+    if (!db || !firebaseUser || !session?.roomCode) {
+      setItems([]);
+      setStaples([]);
+      setRecipes([]);
+      setHouseholdMeta(null);
+      return;
+    }
+
+    const room = session.roomCode;
+
+    const householdRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      'bouman_households',
+      room
+    );
+    const unsubHousehold = onSnapshot(
+      householdRef,
+      (snap) => {
+        if (snap.exists()) {
+          setHouseholdMeta(snap.data());
+        } else {
+          setSession(null);
+        }
+      },
+      (err) => console.error('Household listener fout:', err)
+    );
+
+    const itemsCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_items_${room}`
+    );
+    const unsubItems = onSnapshot(
+      itemsCol,
+      (snapshot) => {
+        const loaded = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }));
+        loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setItems(loaded);
+      },
+      (err) => console.error('Items listener fout:', err)
+    );
+
+    const staplesCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_staples_${room}`
+    );
+    const unsubStaples = onSnapshot(
+      staplesCol,
+      (snapshot) => {
+        const loaded = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }));
+        loaded.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        setStaples(loaded);
+      },
+      (err) => console.error('Staples listener fout:', err)
+    );
+
+    const recipesCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_recipes_${room}`
+    );
+    const unsubRecipes = onSnapshot(
+      recipesCol,
+      (snapshot) => {
+        const loaded = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        }));
+        loaded.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setRecipes(loaded);
+      },
+      (err) => console.error('Recipes listener fout:', err)
+    );
+
+    return () => {
+      unsubHousehold();
+      unsubItems();
+      unsubStaples();
+      unsubRecipes();
+    };
+  }, [firebaseUser, session]);
+
+  useEffect(() => {
+    if (
+      !db ||
+      !firebaseUser ||
+      !session?.roomCode ||
+      pendingUrlAddItems.length === 0
+    ) {
+      return;
+    }
+    let cancelled = false;
+    const flushUrlItems = async () => {
+      const toProcess = [...pendingUrlAddItems];
+      setPendingUrlAddItems([]);
+      const learned = householdMeta?.learnedAisles || {};
+      const itemsCol = collection(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        `bouman_items_${session.roomCode}`
+      );
+      for (const entry of toProcess) {
+        if (cancelled) return;
+        await addDoc(itemsCol, {
+          name: entry.name,
+          quantity: entry.quantity || '',
+          note: 'Via spraaksnelkoppeling',
+          aisle: detectAisle(entry.name, learned),
+          listId: 'supermarkt',
+          checked: false,
+          addedBy: session.memberName,
+          createdAt: Date.now(),
+        });
+      }
+      if (!cancelled) {
+        setUrlShortcutNotice(
+          `${toProcess.length} product${
+            toProcess.length > 1 ? 'en' : ''
+          } via snelkoppeling toegevoegd!`
+        );
+        setTimeout(() => setUrlShortcutNotice(''), 4500);
+      }
+    };
+    flushUrlItems();
+    return () => {
+      cancelled = true;
+    };
+  }, [firebaseUser, session, pendingUrlAddItems, householdMeta]);
+
+  useEffect(() => {
+    if (!aisleManuallySet) {
+      const learned = householdMeta?.learnedAisles || {};
+      setNewItemAisle(detectAisle(newItemName, learned));
+    }
+  }, [newItemName, aisleManuallySet, householdMeta]);
+
+  const releaseWakeLock = async () => {
+    if (wakeLockSentinelRef.current) {
+      try {
+        await wakeLockSentinelRef.current.release();
+      } catch {
+        // Negeer
+      }
+      wakeLockSentinelRef.current = null;
+    }
+    setWakeLockActive(false);
+  };
+
+  const requestWakeLock = async () => {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
+      setWakeLockActive(true);
+      setWakeLockMessage(
+        'Winkelmodus staat aan (je browser ondersteunt schermvergrendeling voorkomen alleen op Vercel).'
+      );
+      setTimeout(() => setWakeLockMessage(''), 4500);
+      return;
+    }
+    try {
+      const sentinel = await navigator.wakeLock.request('screen');
+      wakeLockSentinelRef.current = sentinel;
+      setWakeLockActive(true);
+      setWakeLockMessage('Winkelmodus actief: je scherm blijft wakker.');
+      setTimeout(() => setWakeLockMessage(''), 3000);
+      sentinel.addEventListener('release', () => {
+        wakeLockSentinelRef.current = null;
+      });
+    } catch {
+      setWakeLockActive(true);
+      setWakeLockMessage(
+        'Winkelmodus actief (op Vercel houdt dit je scherm volledig wakker).'
+      );
+      setTimeout(() => setWakeLockMessage(''), 4000);
+    }
+  };
+
+  const toggleWakeLock = async () => {
+    if (wakeLockActive) {
+      await releaseWakeLock();
+      setWakeLockMessage('');
+    } else {
+      await requestWakeLock();
+    }
+  };
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        wakeLockActive &&
+        !wakeLockSentinelRef.current &&
+        typeof navigator !== 'undefined' &&
+        'wakeLock' in navigator
+      ) {
+        navigator.wakeLock
+          .request('screen')
+          .then((s) => {
+            wakeLockSentinelRef.current = s;
+          })
+          .catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [wakeLockActive]);
+
+  const toggleInStoreStatus = async () => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const householdRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      'bouman_households',
+      session.roomCode
+    );
+    const currentShopper = householdMeta?.activeShopper;
+    const isMeShopping = currentShopper?.memberKey === session.memberKey;
+
+    await updateDoc(householdRef, {
+      activeShopper: isMeShopping
+        ? null
+        : {
+            memberKey: session.memberKey,
+            memberName: session.memberName,
+            startedAt: Date.now(),
+          },
+    });
+  };
+
+  const openWhatsAppShopperPing = () => {
+    const listLabel =
+      SHOP_LISTS.find((l) => l.id === activeShopList)?.label || 'supermarkt';
+    const currentUrl =
+      typeof window !== 'undefined' ? window.location.href : '';
+    const msg = `Hoi! Ik sta nu in de ${listLabel.toLowerCase()} 🛒 Wil je nog iets snel op onze Familie Bouman boodschappenlijst zetten? ${currentUrl}`;
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(msg)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
+
+  const learnProductAisle = async (productName, aisleId) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const key = String(productName || '').trim().toLowerCase();
+    if (!key || !aisleId) return;
+    const currentLearned = householdMeta?.learnedAisles || {};
+    if (currentLearned[key] === aisleId) return;
+
+    const householdRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      'bouman_households',
+      session.roomCode
+    );
+    await updateDoc(householdRef, {
+      learnedAisles: {
+        ...currentLearned,
+        [key]: aisleId,
+      },
+    });
+  };
+
+  const withTimeout = (promise, ms = 10000) =>
+    Promise.race([
+      promise,
+      new Promise((_, reject) =>
+        setTimeout(
+          () =>
+            reject(
+              new Error(
+                'Verbinding duurt te lang. Controleer je internet of Firebase-instellingen.'
+              )
+            ),
+          ms
+        )
+      ),
+    ]);
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthSuccessMsg('');
+    setShowRoomNotFoundCta(false);
+
+    if (!db) {
+      setAuthError(
+        'Database nog niet gekoppeld. Voeg VITE_FIREBASE_CONFIG toe in Vercel.'
+      );
+      return;
+    }
+
+    const room = normalizeRoomCode(roomCodeInput);
+    const memberName = memberNameInput.trim();
+    const memberKey = memberName.toLowerCase();
+    const personalPass = personalPassInput.trim();
+    const familyPass = familyPassInput.trim();
+
+    if (!room) {
+      setAuthError('Vul een geldige lijstcode in (bijv. familie-bouman).');
+      return;
+    }
+    if (!memberName) {
+      setAuthError('Vul je voornaam in.');
+      return;
+    }
+    if (!personalPass) {
+      setAuthError('Vul je persoonlijke wachtwoord in.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const user = await withTimeout(ensureFirebaseUser());
+      setFirebaseUser(user);
+
+      const householdRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'bouman_households',
+        room
+      );
+      const snap = await withTimeout(getDoc(householdRef));
+
+      if (authTab === 'create') {
+        if (!familyPass) {
+          setAuthError('Bedenk een gedeeld gezinswachtwoord.');
+          setAuthLoading(false);
+          return;
+        }
+        if (snap.exists()) {
+          setAuthError(
+            `De lijstcode "${room}" bestaat al. Kies "Inloggen" of "Aansluiten".`
+          );
+          setAuthLoading(false);
+          return;
+        }
+
+        const familyPassHash = await hashText(familyPass);
+        const personalPassHash = await hashText(personalPass);
+
+        await withTimeout(
+          setDoc(householdRef, {
+            roomCode: room,
+            familyName: 'Familie Bouman',
+            familyPassHash,
+            createdAt: Date.now(),
+            members: {
+              [memberKey]: {
+                name: memberName,
+                passHash: personalPassHash,
+                joinedAt: Date.now(),
+              },
+            },
+          })
+        );
+
+        setSession({ roomCode: room, memberKey, memberName });
+      } else if (authTab === 'join') {
+        if (!familyPass) {
+          setAuthError('Vul het gezinswachtwoord in om aan te sluiten.');
+          setAuthLoading(false);
+          return;
+        }
+        if (!snap.exists()) {
+          setAuthError(
+            `De lijstcode "${room}" bestaat nog niet. Maak hem eerst eenmalig aan via "Nieuw".`
+          );
+          setShowRoomNotFoundCta(true);
+          setAuthLoading(false);
+          return;
+        }
+
+        const data = snap.data();
+        const familyPassHash = await hashText(familyPass);
+        if (data.familyPassHash !== familyPassHash) {
+          setAuthError('Het gezinswachtwoord klopt niet.');
+          setAuthLoading(false);
+          return;
+        }
+
+        const personalPassHash = await hashText(personalPass);
+        const updatedMembers = {
+          ...(data.members || {}),
+          [memberKey]: {
+            name: memberName,
+            passHash: personalPassHash,
+            joinedAt: Date.now(),
+          },
+        };
+
+        await withTimeout(
+          updateDoc(householdRef, { members: updatedMembers })
+        );
+        setSession({ roomCode: room, memberKey, memberName });
+      } else {
+        if (!snap.exists()) {
+          setAuthError(
+            `De lijstcode "${room}" bestaat nog niet. Maak hem eerst eenmalig aan via "Nieuw".`
+          );
+          setShowRoomNotFoundCta(true);
+          setAuthLoading(false);
+          return;
+        }
+
+        const data = snap.data();
+        const members = data.members || {};
+        const memberRecord = members[memberKey];
+
+        if (!memberRecord) {
+          const availableNames = Object.values(members)
+            .map((m) => m.name)
+            .filter(Boolean);
+          setAuthError(
+            availableNames.length > 0
+              ? `Geen account gevonden voor "${memberName}". Bekende namen op deze lijst: ${availableNames.join(
+                  ', '
+                )}. Gebruik "Aansluiten" als je nieuw bent.`
+              : `Geen account gevonden voor "${memberName}". Gebruik "Aansluiten".`
+          );
+          setAuthLoading(false);
+          return;
+        }
+
+        const personalPassHash = await hashText(personalPass);
+        if (memberRecord.passHash !== personalPassHash) {
+          setAuthError(
+            'Onjuist persoonlijk wachtwoord. Gebruik eventueel "Wachtwoord vergeten?" hieronder.'
+          );
+          setAuthLoading(false);
+          return;
+        }
+
+        setSession({
+          roomCode: room,
+          memberKey,
+          memberName: memberRecord.name || memberName,
+        });
+      }
+    } catch (err) {
+      console.error('Auth fout:', err);
+      setAuthError(
+        err?.message || 'Inloggen mislukt. Controleer je verbinding.'
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthSuccessMsg('');
+
+    const room = normalizeRoomCode(roomCodeInput);
+    const name = resetMemberName.trim();
+    const mKey = name.toLowerCase();
+
+    if (!room || !name || !resetNewPersonalPass.trim()) {
+      setAuthError('Vul je naam en een nieuw persoonlijk wachtwoord in.');
+      return;
+    }
+
+    if (resetMode === 'personal' && !resetFamilyPass.trim()) {
+      setAuthError('Vul het gezinswachtwoord in.');
+      return;
+    }
+
+    if (resetMode === 'both' && !resetNewFamilyPass.trim()) {
+      setAuthError('Bedenk een nieuw gezinswachtwoord.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const user = await withTimeout(ensureFirebaseUser());
+      setFirebaseUser(user);
+
+      const householdRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'bouman_households',
+        room
+      );
+      const snap = await withTimeout(getDoc(householdRef));
+      if (!snap.exists()) {
+        setAuthError(
+          `De lijstcode "${room}" bestaat nog niet. Kies hierboven "Nieuw".`
+        );
+        setAuthLoading(false);
+        return;
+      }
+
+      const data = snap.data();
+
+      if (resetMode === 'personal') {
+        const famHash = await hashText(resetFamilyPass.trim());
+        if (data.familyPassHash !== famHash) {
+          setAuthError(
+            'Het gezinswachtwoord klopt niet. Kies eventueel "Beide wachtwoorden vergeten" hierboven.'
+          );
+          setAuthLoading(false);
+          return;
+        }
+      }
+
+      const newPersonalHash = await hashText(resetNewPersonalPass.trim());
+      const updatedMembers = {
+        ...(data.members || {}),
+        [mKey]: {
+          name: data.members?.[mKey]?.name || name,
+          passHash: newPersonalHash,
+          joinedAt: data.members?.[mKey]?.joinedAt || Date.now(),
+        },
+      };
+
+      const updatePayload = { members: updatedMembers };
+      if (resetMode === 'both') {
+        updatePayload.familyPassHash = await hashText(
+          resetNewFamilyPass.trim()
+        );
+      }
+
+      await withTimeout(updateDoc(householdRef, updatePayload));
+      setShowResetBox(false);
+      setResetFamilyPass('');
+      setResetNewFamilyPass('');
+      setResetNewPersonalPass('');
+      setSession({
+        roomCode: room,
+        memberKey: mKey,
+        memberName: updatedMembers[mKey].name,
+      });
+    } catch (err) {
+      setAuthError(err?.message || 'Herstellen mislukt.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleRestoreFromBackup = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthSuccessMsg('');
+
+    try {
+      const parsed = decodeBackupPayload(restoreCodeInput);
+      const room = normalizeRoomCode(parsed.roomCode || DEFAULT_ROOM_CODE);
+      const members = parsed.members || {};
+      const memberKeys = Object.keys(members);
+
+      if (!parsed.familyPassHash || memberKeys.length === 0) {
+        setAuthError('Deze back-upcode bevat geen geldige gezinsaccounts.');
+        return;
+      }
+
+      const chosenKey =
+        restoreMemberSelect && members[restoreMemberSelect]
+          ? restoreMemberSelect
+          : memberKeys[0];
+
+      setAuthLoading(true);
+      const user = await withTimeout(ensureFirebaseUser());
+      setFirebaseUser(user);
+
+      const householdRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'bouman_households',
+        room
+      );
+
+      await withTimeout(
+        setDoc(householdRef, {
+          roomCode: room,
+          familyName: parsed.familyName || 'Familie Bouman',
+          familyPassHash: parsed.familyPassHash,
+          members,
+          learnedAisles: parsed.learnedAisles || {},
+          createdAt: parsed.createdAt || Date.now(),
+        })
+      );
+
+      const staplesCol = collection(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        `bouman_staples_${room}`
+      );
+      for (const s of parsed.staples || []) {
+        if (s?.name) {
+          await addDoc(staplesCol, {
+            name: s.name,
+            aisle: s.aisle || detectAisle(s.name),
+            createdAt: Date.now(),
+          });
+        }
+      }
+
+      const recipesCol = collection(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        `bouman_recipes_${room}`
+      );
+      for (const r of parsed.recipes || []) {
+        if (r?.title && Array.isArray(r.ingredients)) {
+          await addDoc(recipesCol, {
+            title: r.title,
+            note: r.note || '',
+            creator: r.creator || '',
+            pickyTip: r.pickyTip || '',
+            ingredients: r.ingredients,
+            createdBy: members[chosenKey]?.name || 'Familie Bouman',
+            createdAt: Date.now(),
+          });
+        }
+      }
+
+      const itemsCol = collection(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        `bouman_items_${room}`
+      );
+      for (const it of parsed.items || []) {
+        if (it?.name) {
+          await addDoc(itemsCol, {
+            name: it.name,
+            quantity: it.quantity || '',
+            note: it.note || '',
+            aisle: it.aisle || detectAisle(it.name),
+            listId: it.listId || 'supermarkt',
+            checked: Boolean(it.checked),
+            addedBy: it.addedBy || members[chosenKey]?.name || 'Familie Bouman',
+            createdAt: it.createdAt || Date.now(),
+          });
+        }
+      }
+
+      setShowRestoreBox(false);
+      setRestoreCodeInput('');
+      setSession({
+        roomCode: room,
+        memberKey: chosenKey,
+        memberName: members[chosenKey]?.name || chosenKey,
+      });
+    } catch (err) {
+      setAuthError(
+        err?.message ||
+          'Back-upcode kon niet worden gelezen. Controleer of je de hele code hebt gekopieerd.'
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleCopyBackupCode = async () => {
+    if (!householdMeta || !session) return;
+    const payload = {
+      v: 1,
+      roomCode: session.roomCode,
+      familyName: householdMeta.familyName || 'Familie Bouman',
+      familyPassHash: householdMeta.familyPassHash,
+      members: householdMeta.members || {},
+      learnedAisles: householdMeta.learnedAisles || {},
+      createdAt: householdMeta.createdAt || Date.now(),
+      staples: staples.map((s) => ({ name: s.name, aisle: s.aisle })),
+      recipes: recipes.map((r) => ({
+        title: r.title,
+        note: r.note || '',
+        creator: r.creator || '',
+        pickyTip: r.pickyTip || '',
+        ingredients: r.ingredients || [],
+      })),
+      items: items.map((i) => ({
+        name: i.name,
+        quantity: i.quantity || '',
+        note: i.note || '',
+        aisle: i.aisle || 'overig',
+        listId: i.listId || 'supermarkt',
+        checked: Boolean(i.checked),
+        addedBy: i.addedBy || '',
+        createdAt: i.createdAt || Date.now(),
+      })),
+    };
+
+    const code = encodeBackupPayload(payload);
+    setBackupPreviewText(code);
+    const ok = await copyTextSafely(code);
+    setBackupCopiedMsg(
+      ok
+        ? 'Back-upcode gekopieerd! Bewaar hem even (bijv. in WhatsApp).'
+        : 'Kon niet automatisch kopiëren; selecteer de code hieronder handmatig.'
+    );
+    setTimeout(() => setBackupCopiedMsg(''), 6000);
+  };
+
+  const handleUpdateFamilyPassword = async (e) => {
+    e.preventDefault();
+    if (!db || !session?.roomCode || !newFamilyPassInput.trim()) return;
+    try {
+      const newHash = await hashText(newFamilyPassInput.trim());
+      const householdRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'bouman_households',
+        session.roomCode
+      );
+      await updateDoc(householdRef, { familyPassHash: newHash });
+      setNewFamilyPassInput('');
+      setFamilyPassUpdatedMsg('Gezinswachtwoord is bijgewerkt!');
+      setTimeout(() => setFamilyPassUpdatedMsg(''), 3500);
+    } catch (err) {
+      console.error('Fout bij bijwerken gezinswachtwoord:', err);
+    }
+  };
+
+  const handleLogout = () => {
+    stopListening();
+    releaseWakeLock();
+    setSession(null);
+    setItems([]);
+    setStaples([]);
+    setRecipes([]);
+    setHouseholdMeta(null);
+    setShowManageModal(false);
+    setShowVoiceModal(false);
+    setConfirmClearAll(false);
+    setDuplicatePrompt(null);
+    setEditingItemId(null);
+    setAuthError('');
+  };
+
+  const addShoppingItem = async ({
+    name,
+    quantity = '',
+    note = '',
+    aisle,
+    listId,
+    forceAdd = false,
+  }) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const cleanName = String(name || '').trim();
+    if (!cleanName) return;
+
+    const targetList = listId || activeShopList || 'supermarkt';
+    const learned = householdMeta?.learnedAisles || {};
+    const resolvedAisle = aisle || detectAisle(cleanName, learned);
+
+    if (!forceAdd) {
+      const existingMatch = items.find(
+        (i) =>
+          !i.checked &&
+          (i.listId || 'supermarkt') === targetList &&
+          String(i.name || '').trim().toLowerCase() ===
+            cleanName.toLowerCase()
+      );
+      if (existingMatch) {
+        setDuplicatePrompt({
+          existingItem: existingMatch,
+          incomingName: cleanName,
+          incomingQty: String(quantity || '').trim(),
+          incomingNote: String(note || '').trim(),
+          incomingAisle: resolvedAisle,
+          targetList,
+        });
+        return;
+      }
+    }
+
+    const itemsCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_items_${session.roomCode}`
+    );
+
+    await addDoc(itemsCol, {
+      name: cleanName,
+      quantity: String(quantity || '').trim(),
+      note: String(note || '').trim(),
+      aisle: resolvedAisle,
+      listId: targetList,
+      checked: false,
+      addedBy: session.memberName,
+      createdAt: Date.now(),
+    });
+  };
+
+  const confirmMergeDuplicate = async () => {
+    if (!duplicatePrompt || !db || !firebaseUser || !session?.roomCode) return;
+    const { existingItem, incomingQty, incomingNote } = duplicatePrompt;
+    setDuplicatePrompt(null);
+
+    const nextQty = combineQuantities(existingItem.quantity, incomingQty);
+    const nextNote =
+      incomingNote && !existingItem.note
+        ? incomingNote
+        : incomingNote && existingItem.note
+        ? `${existingItem.note} · ${incomingNote}`
+        : existingItem.note || '';
+
+    const itemRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_items_${session.roomCode}`,
+      existingItem.id
+    );
+    await updateDoc(itemRef, {
+      quantity: nextQty,
+      note: nextNote,
+    });
+  };
+
+  const confirmAddDuplicateSeparately = async () => {
+    if (!duplicatePrompt) return;
+    const {
+      incomingName,
+      incomingQty,
+      incomingNote,
+      incomingAisle,
+      targetList,
+    } = duplicatePrompt;
+    setDuplicatePrompt(null);
+    await addShoppingItem({
+      name: incomingName,
+      quantity: incomingQty,
+      note: incomingNote,
+      aisle: incomingAisle,
+      listId: targetList,
+      forceAdd: true,
+    });
+  };
+
+  const handleQuickAddSubmit = async (e) => {
+    e.preventDefault();
+    if (!newItemName.trim()) return;
+    const nameToAdd = newItemName.trim();
+    const qtyToAdd = newItemQty.trim();
+    const noteToAdd = newItemNote.trim();
+    const aisleToAdd = newItemAisle;
+    const wasManualAisle = aisleManuallySet;
+
+    setNewItemName('');
+    setNewItemQty('');
+    setNewItemNote('');
+    setAisleManuallySet(false);
+    setNewItemAisle('overig');
+
+    try {
+      if (wasManualAisle) {
+        await learnProductAisle(nameToAdd, aisleToAdd);
+      }
+      await addShoppingItem({
+        name: nameToAdd,
+        quantity: qtyToAdd,
+        note: noteToAdd,
+        aisle: aisleToAdd,
+        listId: activeShopList,
+      });
+    } catch (err) {
+      console.error('Toevoegen mislukt:', err);
+    }
+  };
+
+  const toggleItemChecked = async (item) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const willBeChecked = !item.checked;
+    if (editingItemId === item.id) {
+      setEditingItemId(null);
+    }
+
+    const itemRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_items_${session.roomCode}`,
+      item.id
+    );
+    await updateDoc(itemRef, {
+      checked: willBeChecked,
+      checkedBy: willBeChecked ? session.memberName : '',
+    });
+
+    if (willBeChecked) {
+      if (undoTimerRef.current) {
+        clearTimeout(undoTimerRef.current);
+      }
+      setUndoToast({
+        itemId: item.id,
+        itemName: item.name,
+      });
+      undoTimerRef.current = setTimeout(() => {
+        setUndoToast(null);
+      }, 4000);
+    }
+  };
+
+  const handleUndoCheck = async () => {
+    if (!undoToast || !db || !firebaseUser || !session?.roomCode) return;
+    const targetId = undoToast.itemId;
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+    }
+    setUndoToast(null);
+
+    const itemRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_items_${session.roomCode}`,
+      targetId
+    );
+    await updateDoc(itemRef, {
+      checked: false,
+      checkedBy: '',
+    });
+  };
+
+  const updateItemDetails = async (item, patch) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const itemRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_items_${session.roomCode}`,
+      item.id
+    );
+    await updateDoc(itemRef, patch);
+    if (patch.aisle && patch.aisle !== item.aisle) {
+      await learnProductAisle(item.name, patch.aisle);
+    }
+  };
+
+  const deleteShoppingItem = async (itemId) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    if (editingItemId === itemId) setEditingItemId(null);
+    const itemRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_items_${session.roomCode}`,
+      itemId
+    );
+    await deleteDoc(itemRef);
+  };
+
+  const uncheckAllItems = async () => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const checked = listItems.filter((i) => i.checked);
+    await Promise.all(
+      checked.map((i) =>
+        updateDoc(
+          doc(
+            db,
+            'artifacts',
+            appId,
+            'public',
+            'data',
+            `bouman_items_${session.roomCode}`,
+            i.id
+          ),
+          { checked: false, checkedBy: '' }
+        )
+      )
+    );
+  };
+
+  const clearCheckedItems = async () => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const checked = listItems.filter((i) => i.checked);
+    await Promise.all(
+      checked.map((i) =>
+        deleteDoc(
+          doc(
+            db,
+            'artifacts',
+            appId,
+            'public',
+            'data',
+            `bouman_items_${session.roomCode}`,
+            i.id
+          )
+        )
+      )
+    );
+  };
+
+  const clearEntireList = async () => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    await Promise.all(
+      listItems.map((i) =>
+        deleteDoc(
+          doc(
+            db,
+            'artifacts',
+            appId,
+            'public',
+            'data',
+            `bouman_items_${session.roomCode}`,
+            i.id
+          )
+        )
+      )
+    );
+    setConfirmClearAll(false);
+  };
+
+  const isItemStaple = (itemName) => {
+    const target = String(itemName || '').trim().toLowerCase();
+    return staples.some((s) => (s.name || '').trim().toLowerCase() === target);
+  };
+
+  const toggleStaple = async (item) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const target = String(item.name || '').trim().toLowerCase();
+    const existing = staples.find(
+      (s) => (s.name || '').trim().toLowerCase() === target
+    );
+    const staplesCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_staples_${session.roomCode}`
+    );
+
+    if (existing) {
+      await deleteDoc(
+        doc(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          `bouman_staples_${session.roomCode}`,
+          existing.id
+        )
+      );
+    } else {
+      const learned = householdMeta?.learnedAisles || {};
+      await addDoc(staplesCol, {
+        name: item.name.trim(),
+        aisle: item.aisle || detectAisle(item.name, learned),
+        createdAt: Date.now(),
+      });
+    }
+  };
+
+  const addFromStaple = async (staple) => {
+    const learned = householdMeta?.learnedAisles || {};
+    await addShoppingItem({
+      name: staple.name,
+      aisle: staple.aisle || detectAisle(staple.name, learned),
+      listId: activeShopList,
+    });
+  };
+
+  const handleRegenerateRecipes = (nextStrategy = generatorStrategy) => {
+    const filtered =
+      nextStrategy === 'all'
+        ? CREDIBLE_FAMILY_RECIPES
+        : CREDIBLE_FAMILY_RECIPES.filter((r) => r.strategy === nextStrategy);
+    const currentIds = generatedPicks.map((p) => p.catalogId);
+    setGeneratedPicks(pickRandomSample(filtered, 3, currentIds));
+  };
+
+  const handleSaveGeneratedRecipe = async (catalogRecipe) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const alreadyExists = recipes.some(
+      (r) =>
+        String(r.title || '').trim().toLowerCase() ===
+        catalogRecipe.title.trim().toLowerCase()
+    );
+    if (alreadyExists) {
+      setRecipeFeedback(
+        `"${catalogRecipe.title}" staat al bij jullie favorieten!`
+      );
+      setTimeout(() => setRecipeFeedback(''), 3000);
+      return;
+    }
+
+    const recipesCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_recipes_${session.roomCode}`
+    );
+
+    await addDoc(recipesCol, {
+      title: catalogRecipe.title,
+      note: catalogRecipe.note || '',
+      creator: catalogRecipe.creator || '',
+      pickyTip: catalogRecipe.pickyTip || '',
+      ingredients: catalogRecipe.ingredients,
+      createdBy: session.memberName,
+      createdAt: Date.now(),
+    });
+
+    setRecipeFeedback(
+      `"${catalogRecipe.title}" bewaard bij jullie gezinsgerechten!`
+    );
+    setTimeout(() => setRecipeFeedback(''), 3500);
+  };
+
+  const handleAddRecipe = async (e) => {
+    e.preventDefault();
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const cleanTitle = recipeTitle.trim();
+    if (!cleanTitle || !recipeIngredientsText.trim()) return;
+
+    const learned = householdMeta?.learnedAisles || {};
+    const parsedIngredients = parseMultiItems(
+      recipeIngredientsText,
+      learned
+    ).map((ing) => ({
+      name: ing.name,
+      quantity: ing.quantity || '',
+      aisle: ing.aisle || 'overig',
+    }));
+
+    if (parsedIngredients.length === 0) return;
+
+    const recipesCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_recipes_${session.roomCode}`
+    );
+
+    await addDoc(recipesCol, {
+      title: cleanTitle,
+      note: recipeNote.trim(),
+      ingredients: parsedIngredients,
+      createdBy: session.memberName,
+      createdAt: Date.now(),
+    });
+
+    setRecipeTitle('');
+    setRecipeNote('');
+    setRecipeIngredientsText('');
+    setShowRecipeForm(false);
+    setRecipeFeedback(`Gerecht "${cleanTitle}" opgeslagen!`);
+    setTimeout(() => setRecipeFeedback(''), 3500);
+  };
+
+  const handleLoadStarterRecipes = async () => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const recipesCol = collection(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      `bouman_recipes_${session.roomCode}`
+    );
+    for (const starter of STARTER_RECIPES) {
+      await addDoc(recipesCol, {
+        ...starter,
+        createdBy: session.memberName,
+        createdAt: Date.now(),
+      });
+    }
+    setRecipeFeedback('3 gezinsklassiekers toegevoegd!');
+    setTimeout(() => setRecipeFeedback(''), 3500);
+  };
+
+  const handleAddRecipeToShoppingList = async (recipe) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    const learned = householdMeta?.learnedAisles || {};
+    const ingredients = recipe.ingredients || [];
+
+    for (const ing of ingredients) {
+      await addShoppingItem({
+        name: ing.name,
+        quantity: ing.quantity || '',
+        note: `Voor ${recipe.title}`,
+        aisle: detectAisle(ing.name, learned) || ing.aisle || 'overig',
+        listId: 'supermarkt',
+        forceAdd: true,
+      });
+    }
+
+    setActiveShopList('supermarkt');
+    setActiveMainTab('list');
+    setRecipeFeedback(
+      `${ingredients.length} ingrediënten van "${recipe.title}" op de Supermarkt-lijst gezet!`
+    );
+    setTimeout(() => setRecipeFeedback(''), 4500);
+  };
+
+  const handleDeleteRecipe = async (recipeId) => {
+    if (!db || !firebaseUser || !session?.roomCode) return;
+    await deleteDoc(
+      doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        `bouman_recipes_${session.roomCode}`,
+        recipeId
+      )
+    );
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Negeer
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  };
+
+  const startListening = () => {
+    setVoiceError('');
+    const SpeechRecognition =
+      typeof window !== 'undefined'
+        ? window.SpeechRecognition || window.webkitSpeechRecognition
+        : null;
+
+    if (!SpeechRecognition) {
+      setVoiceError(
+        'Spraakherkenning wordt niet ondersteund in deze browser. Plak of typ hieronder je producten (bijv. uit Google Keep).'
+      );
+      return;
+    }
+
+    try {
+      stopListening();
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'nl-NL';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => setIsListening(true);
+
+      recognition.onresult = (event) => {
+        let combined = '';
+        for (let i = 0; i < event.results.length; i++) {
+          combined += event.results[i][0].transcript + ' ';
+        }
+        const cleaned = combined.trim();
+        setVoiceTranscript(cleaned);
+        setParsedCandidates(
+          parseMultiItems(cleaned, householdMeta?.learnedAisles || {})
+        );
+      };
+
+      recognition.onerror = (event) => {
+        setIsListening(false);
+        if (event.error === 'not-allowed') {
+          setVoiceError(
+            'Microfoontoegang geweigerd. Sta microfoon toe of plak je tekst hieronder.'
+          );
+        } else {
+          setVoiceError(
+            'Spraakherkenning gestopt. Je kunt je tekst hieronder ook direct aanpassen of plakken.'
+          );
+        }
+      };
+
+      recognition.onend = () => setIsListening(false);
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setVoiceError('Kon microfoon niet starten.');
+    }
+  };
+
+  const openVoiceModal = (autoStartMic = true) => {
+    setVoiceTranscript('');
+    setParsedCandidates([]);
+    setVoiceError('');
+    setShowVoiceModal(true);
+    if (autoStartMic) {
+      setTimeout(() => startListening(), 150);
+    }
+  };
+
+  const handleTranscriptManualChange = (text) => {
+    setVoiceTranscript(text);
+    setParsedCandidates(
+      parseMultiItems(text, householdMeta?.learnedAisles || {})
+    );
+  };
+
+  const updateCandidate = (tempId, field, value) => {
+    setParsedCandidates((prev) =>
+      prev.map((c) => (c.tempId === tempId ? { ...c, [field]: value } : c))
+    );
+  };
+
+  const removeCandidate = (tempId) => {
+    setParsedCandidates((prev) => prev.filter((c) => c.tempId !== tempId));
+  };
+
+  const confirmAddParsedCandidates = async () => {
+    if (parsedCandidates.length === 0) return;
+    stopListening();
+    const toAdd = [...parsedCandidates];
+    setShowVoiceModal(false);
+    setVoiceTranscript('');
+    setParsedCandidates([]);
+
+    for (const candidate of toAdd) {
+      await addShoppingItem({
+        name: candidate.name,
+        quantity: candidate.quantity,
+        aisle: candidate.aisle,
+        listId: activeShopList,
+      });
+    }
+  };
+
+  const listCountsByShop = useMemo(() => {
+    const counts = { supermarkt: 0, drogist: 0, klussen: 0 };
+    for (const item of items) {
+      if (!item.checked) {
+        const lid = item.listId || 'supermarkt';
+        counts[lid] = (counts[lid] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [items]);
+
+  const listItems = useMemo(
+    () => items.filter((i) => (i.listId || 'supermarkt') === activeShopList),
+    [items, activeShopList]
+  );
+
+  const uncheckedItems = useMemo(
+    () => listItems.filter((i) => !i.checked),
+    [listItems]
+  );
+  const checkedItems = useMemo(
+    () => listItems.filter((i) => i.checked),
+    [listItems]
+  );
+
+  const autocompleteSuggestions = useMemo(() => {
+    const q = newItemName.trim().toLowerCase();
+    if (q.length < 2) return [];
+
+    const learned = householdMeta?.learnedAisles || {};
+    const candidateMap = new Map();
+
+    for (const s of staples) {
+      const key = String(s.name || '').trim().toLowerCase();
+      if (key && key.includes(q) && key !== q) {
+        candidateMap.set(key, {
+          name: s.name.trim(),
+          aisle: s.aisle || detectAisle(s.name, learned),
+        });
+      }
+    }
+
+    for (const [key, aisleId] of Object.entries(learned)) {
+      if (key.includes(q) && key !== q && !candidateMap.has(key)) {
+        candidateMap.set(key, {
+          name: key.charAt(0).toUpperCase() + key.slice(1),
+          aisle: aisleId,
+        });
+      }
+    }
+
+    for (const it of items) {
+      const key = String(it.name || '').trim().toLowerCase();
+      if (key && key.includes(q) && key !== q && !candidateMap.has(key)) {
+        candidateMap.set(key, {
+          name: it.name.trim(),
+          aisle: it.aisle || detectAisle(it.name, learned),
+        });
+      }
+    }
+
+    return Array.from(candidateMap.values()).slice(0, 6);
+  }, [newItemName, staples, householdMeta, items]);
+
+  const filteredUnchecked = useMemo(() => {
+    if (selectedAisleFilter === 'all') return uncheckedItems;
+    return uncheckedItems.filter(
+      (i) => (i.aisle || 'overig') === selectedAisleFilter
+    );
+  }, [uncheckedItems, selectedAisleFilter]);
+
+  const groupedByAisle = useMemo(() => {
+    return AISLES.map((aisle) => ({
+      ...aisle,
+      items: filteredUnchecked.filter(
+        (item) => (item.aisle || 'overig') === aisle.id
+      ),
+    })).filter((group) => group.items.length > 0);
+  }, [filteredUnchecked]);
+
+  const aisleCounts = useMemo(() => {
+    const counts = { all: uncheckedItems.length };
+    for (const a of AISLES) {
+      counts[a.id] = uncheckedItems.filter(
+        (i) => (i.aisle || 'overig') === a.id
+      ).length;
+    }
+    return counts;
+  }, [uncheckedItems]);
+
+  const totalCount = listItems.length;
+  const checkedCount = checkedItems.length;
+  const progressPct =
+    totalCount === 0 ? 0 : Math.round((checkedCount / totalCount) * 100);
+
+  const householdMembersList = useMemo(() => {
+    if (!householdMeta?.members) return [];
+    return Object.entries(householdMeta.members).map(([key, val]) => ({
+      key,
+      name: val.name || key,
+    }));
+  }, [householdMeta]);
+
+  const themeBg = isDark
+    ? 'bg-[#0D1411] text-[#F2EFE9]'
+    : 'bg-[#F7F4EF] text-[#1C2420]';
+
+  return (
+    <div
+      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+      className={`min-h-screen transition-colors duration-300 ${themeBg}`}
+    >
+      {!session ? (
+        <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 relative">
+          <div className="fixed top-4 right-4 z-20">
+            <button
+              type="button"
+              onClick={() => setIsDark((d) => !d)}
+              className={`p-2.5 rounded-2xl border shadow-sm transition ${
+                isDark
+                  ? 'bg-[#141F1B] border-emerald-900/60 text-emerald-300 hover:bg-[#1B2A24]'
+                  : 'bg-white border-[#E5DFD5] text-[#16382B] hover:bg-[#EFECE6]'
+              }`}
+              title={
+                isDark
+                  ? 'Schakel naar Warm Daglicht'
+                  : 'Schakel naar Avond Donker'
+              }
+            >
+              {isDark ? (
+                <Sun className="w-5 h-5" />
+              ) : (
+                <Moon className="w-5 h-5" />
+              )}
+            </button>
+          </div>
+
+          <div className="w-full max-w-md space-y-5">
+            <div className="text-center space-y-2">
+              <div className="flex justify-center">
+                <BoumanEmblem size={56} isDark={isDark} />
+              </div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C96446]">
+                Huishouden & Boodschappen
+              </p>
+              <h1
+                style={{ fontFamily: "'Fraunces', serif" }}
+                className="text-3xl sm:text-4xl font-bold tracking-tight"
+              >
+                Familie Bouman
+              </h1>
+              <p className="text-sm opacity-75">
+                Log in met jullie gezinsgegevens om de lijst te openen.
+              </p>
+            </div>
+
+            {!db && (
+              <div className="rounded-2xl p-4 text-xs border bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-200 space-y-1">
+                <p className="font-bold flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>Firebase-configuratie nog niet ingesteld</span>
+                </p>
+                <p className="opacity-90">
+                  Voeg in Vercel onder{' '}
+                  <strong>Settings → Environment Variables</strong> de variabele{' '}
+                  <code>VITE_FIREBASE_CONFIG</code> toe met jullie Firebase JSON
+                  en klik op Redeploy.
+                </p>
+              </div>
+            )}
+
+            {db && roomStatusPreview.checked && !roomStatusPreview.exists && (
+              <div
+                className={`rounded-2xl p-3.5 text-xs border flex items-start gap-2.5 ${
+                  isDark
+                    ? 'bg-emerald-950/60 border-emerald-800/60 text-emerald-200'
+                    : 'bg-[#EEF5F0] border-[#C9DEC9] text-[#16382B]'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-[#C96446]" />
+                <div>
+                  <p className="font-bold">
+                    Nieuwe omgeving? Stel jullie gezin eenmalig in
+                  </p>
+                  <p className="opacity-85 mt-0.5">
+                    Kies hieronder <strong>Nieuw</strong> (of plak onderaan een
+                    back-upcode) om jullie lijst hier te activeren.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div
+              className={`rounded-3xl p-6 sm:p-7 border shadow-xl transition-colors ${
+                isDark
+                  ? 'bg-[#141F1B] border-emerald-900/50 shadow-black/40'
+                  : 'bg-white border-[#E5DFD5] shadow-stone-900/5'
+              }`}
+            >
+              <div
+                className={`grid grid-cols-3 gap-1 p-1 rounded-2xl mb-6 ${
+                  isDark ? 'bg-[#0D1411]' : 'bg-[#F0ECE4]'
+                }`}
+              >
+                {[
+                  { id: 'login', label: 'Inloggen' },
+                  { id: 'create', label: 'Nieuw' },
+                  { id: 'join', label: 'Aansluiten' },
+                ].map((tab) => {
+                  const active = authTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setAuthTab(tab.id);
+                        setAuthError('');
+                        setAuthSuccessMsg('');
+                        setShowRoomNotFoundCta(false);
+                      }}
+                      className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                        active
+                          ? isDark
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'bg-[#16382B] text-white shadow-sm'
+                          : 'opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <form onSubmit={handleAuthSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider opacity-75 mb-1.5">
+                    Lijstcode
+                  </label>
+                  <div className="relative">
+                    <Users className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
+                    <input
+                      type="text"
+                      value={roomCodeInput}
+                      onChange={(e) => setRoomCodeInput(e.target.value)}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck="false"
+                      placeholder="familie-bouman"
+                      className={`w-full pl-10 pr-4 py-3 rounded-2xl text-sm border outline-none transition ${
+                        isDark
+                          ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                          : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                {(authTab === 'create' || authTab === 'join') && (
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider opacity-75 mb-1.5">
+                      Gedeeld gezinswachtwoord
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
+                      <input
+                        type="password"
+                        value={familyPassInput}
+                        onChange={(e) => setFamilyPassInput(e.target.value)}
+                        placeholder={
+                          authTab === 'create'
+                            ? 'Bedenk een gezinswachtwoord'
+                            : 'Gezinswachtwoord van jullie lijst'
+                        }
+                        className={`w-full pl-10 pr-4 py-3 rounded-2xl text-sm border outline-none transition ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold uppercase tracking-wider opacity-75">
+                      Jouw voornaam
+                    </label>
+                    {roomStatusPreview.exists &&
+                      roomStatusPreview.memberNames.length > 0 && (
+                        <div className="flex items-center gap-1">
+                          {roomStatusPreview.memberNames.map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => setMemberNameInput(n)}
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border transition ${
+                                memberNameInput.toLowerCase() ===
+                                n.toLowerCase()
+                                  ? 'bg-[#C96446] text-white border-[#C96446]'
+                                  : isDark
+                                  ? 'bg-[#0D1411] border-emerald-800/60 text-emerald-300'
+                                  : 'bg-[#FAF8F5] border-[#DFD8CC] text-[#16382B]'
+                              }`}
+                            >
+                              {n}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                  </div>
+                  <input
+                    type="text"
+                    value={memberNameInput}
+                    onChange={(e) => setMemberNameInput(e.target.value)}
+                    autoComplete="given-name"
+                    placeholder="Bijv. Jordi"
+                    className={`w-full px-4 py-3 rounded-2xl text-sm border outline-none transition ${
+                      isDark
+                        ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                        : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider opacity-75 mb-1.5">
+                    Persoonlijk wachtwoord
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
+                    <input
+                      type="password"
+                      value={personalPassInput}
+                      onChange={(e) => setPersonalPassInput(e.target.value)}
+                      placeholder="Jouw eigen wachtwoord"
+                      className={`w-full pl-10 pr-4 py-3 rounded-2xl text-sm border outline-none transition ${
+                        isDark
+                          ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                          : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                {authError && (
+                  <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-300 text-xs space-y-2">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{authError}</span>
+                    </div>
+                    {showRoomNotFoundCta && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthTab('create');
+                          setAuthError('');
+                          setShowRoomNotFoundCta(false);
+                        }}
+                        className="w-full py-2 px-3 rounded-xl bg-[#C96446] text-white font-semibold text-xs hover:bg-[#B85639] transition"
+                      >
+                        Ga naar "Nieuw" om deze lijst nu aan te maken
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {authSuccessMsg && (
+                  <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{authSuccessMsg}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className={`w-full py-3.5 rounded-2xl font-semibold text-sm text-white shadow-lg transition active:scale-[0.99] disabled:opacity-60 ${
+                    isDark
+                      ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-950/60'
+                      : 'bg-[#16382B] hover:bg-[#1E4D3B] shadow-[#16382B]/20'
+                  }`}
+                >
+                  {authLoading
+                    ? 'Bezig met verbinden...'
+                    : authTab === 'create'
+                    ? 'Huishouden aanmaken & openen'
+                    : authTab === 'join'
+                    ? 'Aansluiten & lijst openen'
+                    : 'Inloggen'}
+                </button>
+              </form>
+
+              <div className="mt-5 pt-4 border-t border-stone-200/50 dark:border-emerald-900/40 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowResetBox((v) => !v);
+                    setShowRestoreBox(false);
+                    setResetMemberName(memberNameInput);
+                    setAuthError('');
+                  }}
+                  className="w-full text-xs opacity-75 hover:opacity-100 flex items-center justify-center gap-1.5 py-1"
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
+                  <span>Wachtwoord vergeten? Stel opnieuw in</span>
+                </button>
+
+                {showResetBox && (
+                  <form
+                    onSubmit={handleResetPassword}
+                    className={`p-4 rounded-2xl space-y-3 border ${
+                      isDark
+                        ? 'bg-[#0D1411] border-emerald-900/50'
+                        : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                    }`}
+                  >
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/5 dark:bg-white/5">
+                      <button
+                        type="button"
+                        onClick={() => setResetMode('personal')}
+                        className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition ${
+                          resetMode === 'personal'
+                            ? isDark
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-[#16382B] text-white'
+                            : 'opacity-70'
+                        }`}
+                      >
+                        Alleen eigen wachtwoord
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResetMode('both')}
+                        className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition ${
+                          resetMode === 'both'
+                            ? isDark
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-[#16382B] text-white'
+                            : 'opacity-70'
+                        }`}
+                      >
+                        Beide wachtwoorden
+                      </button>
+                    </div>
+
+                    {resetMode === 'personal' ? (
+                      <input
+                        type="password"
+                        value={resetFamilyPass}
+                        onChange={(e) => setResetFamilyPass(e.target.value)}
+                        placeholder="Huidig gezinswachtwoord"
+                        className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                          isDark
+                            ? 'bg-[#141F1B] border-emerald-900/60'
+                            : 'bg-white border-[#DFD8CC]'
+                        }`}
+                      />
+                    ) : (
+                      <input
+                        type="password"
+                        value={resetNewFamilyPass}
+                        onChange={(e) => setResetNewFamilyPass(e.target.value)}
+                        placeholder="Nieuw gezinswachtwoord"
+                        className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                          isDark
+                            ? 'bg-[#141F1B] border-emerald-900/60'
+                            : 'bg-white border-[#DFD8CC]'
+                        }`}
+                      />
+                    )}
+
+                    <input
+                      type="text"
+                      value={resetMemberName}
+                      onChange={(e) => setResetMemberName(e.target.value)}
+                      placeholder="Jouw voornaam"
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                        isDark
+                          ? 'bg-[#141F1B] border-emerald-900/60'
+                          : 'bg-white border-[#DFD8CC]'
+                      }`}
+                    />
+                    <input
+                      type="password"
+                      value={resetNewPersonalPass}
+                      onChange={(e) => setResetNewPersonalPass(e.target.value)}
+                      placeholder="Nieuw persoonlijk wachtwoord"
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none ${
+                        isDark
+                          ? 'bg-[#141F1B] border-emerald-900/60'
+                          : 'bg-white border-[#DFD8CC]'
+                      }`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={authLoading}
+                      className="w-full py-2.5 rounded-xl bg-[#C96446] text-white text-xs font-semibold hover:bg-[#B85639] transition"
+                    >
+                      Opslaan & direct inloggen
+                    </button>
+                  </form>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowRestoreBox((v) => !v);
+                    setShowResetBox(false);
+                    setAuthError('');
+                  }}
+                  className="w-full text-xs opacity-75 hover:opacity-100 flex items-center justify-center gap-1.5 py-1"
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#C96446]" />
+                  <span>Heb je een back-upcode? Zet gezin & lijst over</span>
+                </button>
+
+                {showRestoreBox && (
+                  <form
+                    onSubmit={handleRestoreFromBackup}
+                    className={`p-4 rounded-2xl space-y-3 border ${
+                      isDark
+                        ? 'bg-[#0D1411] border-emerald-900/50'
+                        : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                    }`}
+                  >
+                    <p className="text-xs opacity-75">
+                      Plak hier je <code>BOUMAN1:...</code> back-upcode om jullie
+                      accounts, vaste boodschappen, gerechten en huidige lijst
+                      direct over te zetten.
+                    </p>
+                    <textarea
+                      rows={3}
+                      value={restoreCodeInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setRestoreCodeInput(val);
+                        try {
+                          const p = decodeBackupPayload(val);
+                          const keys = Object.keys(p.members || {});
+                          if (keys.length > 0 && !restoreMemberSelect) {
+                            setRestoreMemberSelect(keys[0]);
+                          }
+                        } catch {
+                          // Nog aan het plakken
+                        }
+                      }}
+                      placeholder="Plak hier BOUMAN1:..."
+                      className={`w-full p-3 rounded-xl text-xs border outline-none font-mono ${
+                        isDark
+                          ? 'bg-[#141F1B] border-emerald-900/60'
+                          : 'bg-white border-[#DFD8CC]'
+                      }`}
+                    />
+                    {(() => {
+                      try {
+                        const p = decodeBackupPayload(restoreCodeInput);
+                        const entries = Object.entries(p.members || {});
+                        if (entries.length > 0) {
+                          return (
+                            <div>
+                              <label className="block text-[11px] font-semibold mb-1 opacity-75">
+                                Wie ben jij?
+                              </label>
+                              <select
+                                value={restoreMemberSelect}
+                                onChange={(e) =>
+                                  setRestoreMemberSelect(e.target.value)
+                                }
+                                className={`w-full px-3 py-2 rounded-xl text-xs border outline-none ${
+                                  isDark
+                                    ? 'bg-[#141F1B] border-emerald-900/60'
+                                    : 'bg-white border-[#DFD8CC]'
+                                }`}
+                              >
+                                {entries.map(([k, m]) => (
+                                  <option key={k} value={k}>
+                                    {m.name || k}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          );
+                        }
+                      } catch {
+                        return null;
+                      }
+                      return null;
+                    })()}
+                    <button
+                      type="submit"
+                      disabled={authLoading}
+                      className={`w-full py-2.5 rounded-xl text-white text-xs font-semibold transition ${
+                        isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                      }`}
+                    >
+                      Herstellen & direct openen
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <header
+            className={`sticky top-0 z-30 backdrop-blur-xl border-b transition-colors ${
+              isDark
+                ? 'bg-[#0D1411]/85 border-emerald-900/40'
+                : 'bg-[#F7F4EF]/85 border-[#E5DFD5]'
+            }`}
+          >
+            <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <BoumanEmblem size={42} isDark={isDark} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h1
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                      className="text-lg sm:text-xl font-bold truncate"
+                    >
+                      Familie Bouman
+                    </h1>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                        isOnline
+                          ? isDark
+                            ? 'bg-emerald-950 text-emerald-300'
+                            : 'bg-emerald-100/80 text-emerald-900'
+                          : 'bg-amber-500/20 text-amber-500'
+                      }`}
+                    >
+                      {isOnline ? (
+                        <Wifi className="w-3 h-3" />
+                      ) : (
+                        <WifiOff className="w-3 h-3" />
+                      )}
+                      <span className="hidden sm:inline">
+                        {isOnline ? 'Live' : 'Offline'}
+                      </span>
+                    </span>
+                  </div>
+                  <p className="text-xs opacity-70 truncate">
+                    Ingelogd als{' '}
+                    <span className="font-semibold text-[#C96446]">
+                      {session.memberName}
+                    </span>{' '}
+                    · <span className="font-mono">{session.roomCode}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={toggleWakeLock}
+                  className={`px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition ${
+                    wakeLockActive
+                      ? isDark
+                        ? 'bg-emerald-500 text-[#0D1411] border-emerald-400 shadow-sm'
+                        : 'bg-[#16382B] text-white border-[#16382B] shadow-sm'
+                      : isDark
+                      ? 'bg-[#141F1B] border-emerald-900/60 text-stone-300 hover:bg-[#1B2A24]'
+                      : 'bg-white border-[#E0D9CE] text-stone-700 hover:bg-[#EFECE6]'
+                  }`}
+                  title="Winkelmodus: houd je telefoonscherm wakker in de winkel"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">
+                    {wakeLockActive ? 'Scherm wakker' : 'Winkelmodus'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowManageModal(true)}
+                  className={`px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition ${
+                    isDark
+                      ? 'bg-[#141F1B] border-emerald-900/60 text-emerald-200 hover:bg-[#1B2A24]'
+                      : 'bg-white border-[#E0D9CE] text-[#16382B] hover:bg-[#EFECE6]'
+                  }`}
+                  title="Gezinsleden, back-up & snelkoppeling"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Beheer</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsDark((d) => !d)}
+                  className={`p-2 rounded-xl border transition ${
+                    isDark
+                      ? 'bg-[#141F1B] border-emerald-900/60 text-emerald-300 hover:bg-[#1B2A24]'
+                      : 'bg-white border-[#E0D9CE] text-[#16382B] hover:bg-[#EFECE6]'
+                  }`}
+                  title="Wissel kleurenthema"
+                >
+                  {isDark ? (
+                    <Sun className="w-4 h-4" />
+                  ) : (
+                    <Moon className="w-4 h-4" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className={`p-2 rounded-xl border transition ${
+                    isDark
+                      ? 'bg-[#141F1B] border-emerald-900/60 text-stone-300 hover:text-red-400'
+                      : 'bg-white border-[#E0D9CE] text-stone-600 hover:text-red-600'
+                  }`}
+                  title="Uitloggen"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-3xl mx-auto px-4 pt-4 pb-44 space-y-4">
+            {wakeLockMessage && (
+              <div
+                className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border flex items-center justify-between gap-2 ${
+                  isDark
+                    ? 'bg-emerald-950/60 border-emerald-800/60 text-emerald-200'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>{wakeLockMessage}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setWakeLockMessage('')}
+                  className="opacity-60 hover:opacity-100"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {(urlShortcutNotice || recipeFeedback) && (
+              <div
+                className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border flex items-center justify-between gap-2 ${
+                  isDark
+                    ? 'bg-emerald-950/60 border-emerald-800/60 text-emerald-200'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>{urlShortcutNotice || recipeFeedback}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUrlShortcutNotice('');
+                    setRecipeFeedback('');
+                  }}
+                  className="opacity-60 hover:opacity-100"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {householdMeta?.activeShopper ? (
+              <div
+                className={`rounded-3xl p-4 border flex flex-wrap items-center justify-between gap-3 transition-all ${
+                  isDark
+                    ? 'bg-[#2A1B16] border-[#E07A5F]/60 text-[#FADCD4]'
+                    : 'bg-[#FFF5F1] border-[#E6B3A3] text-[#5C2314]'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#C96446] text-white flex items-center justify-center shrink-0">
+                    <BellRing className="w-5 h-5 animate-bounce" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">
+                      {householdMeta.activeShopper.memberKey ===
+                      session.memberKey
+                        ? 'Jij staat nu in de winkel'
+                        : `${householdMeta.activeShopper.memberName} staat nu in de winkel!`}
+                    </p>
+                    <p className="text-xs opacity-80">
+                      {householdMeta.activeShopper.memberKey ===
+                      session.memberKey
+                        ? 'Stuur eventueel een snel WhatsApp-seintje of tik op klaar als je thuis bent.'
+                        : 'Voeg nu nog snel laatste items toe — de lijst werkt live bij.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {householdMeta.activeShopper.memberKey ===
+                    session.memberKey && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={openWhatsAppShopperPing}
+                        className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#25D366] hover:bg-[#20BD5A] text-white flex items-center gap-1.5 shadow-xs"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>WhatsApp seintje</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleInStoreStatus}
+                        className="px-3 py-2 rounded-xl text-xs font-semibold bg-white/90 text-stone-800 hover:bg-white border border-stone-200"
+                      >
+                        Klaar met winkelen
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div
+                className={`rounded-2xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${
+                  isDark
+                    ? 'bg-[#141F1B] border-emerald-900/40'
+                    : 'bg-white border-[#E5DFD5]'
+                }`}
+              >
+                <span className="text-xs opacity-75 flex items-center gap-1.5">
+                  <Store className="w-3.5 h-3.5 text-[#C96446]" />
+                  <span>Ga je boodschappen doen?</span>
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleInStoreStatus}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+                      isDark
+                        ? 'bg-[#0D1411] border-emerald-800/60 text-emerald-300 hover:bg-emerald-950/50'
+                        : 'bg-[#FAF8F5] border-[#DFD8CC] text-[#16382B] hover:bg-[#F0ECE4]'
+                    }`}
+                  >
+                    <Store className="w-3.5 h-3.5 text-[#C96446]" />
+                    <span>Ik sta nu in de winkel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openWhatsAppShopperPing}
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1 ${
+                      isDark
+                        ? 'bg-[#0D1411] border-emerald-900/60 text-emerald-400 hover:bg-emerald-950/40'
+                        : 'bg-[#FAF8F5] border-[#DFD8CC] text-emerald-800 hover:bg-emerald-50'
+                    }`}
+                    title="Stuur een WhatsApp-seintje dat je naar de winkel gaat"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Appje</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div
+                className={`inline-flex p-1 rounded-2xl border ${
+                  isDark
+                    ? 'bg-[#141F1B] border-emerald-900/50'
+                    : 'bg-white border-[#E5DFD5]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveMainTab('list')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                    activeMainTab === 'list'
+                      ? isDark
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[#16382B] text-white'
+                      : 'opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Boodschappen</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveMainTab('recipes')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                    activeMainTab === 'recipes'
+                      ? isDark
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[#16382B] text-white'
+                      : 'opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <UtensilsCrossed className="w-3.5 h-3.5" />
+                  <span>Gerechten ({recipes.length})</span>
+                </button>
+              </div>
+
+              {activeMainTab === 'list' && (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  {SHOP_LISTS.map((shop) => {
+                    const active = activeShopList === shop.id;
+                    const count = listCountsByShop[shop.id] || 0;
+                    return (
+                      <button
+                        key={shop.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveShopList(shop.id);
+                          setSelectedAisleFilter('all');
+                          setConfirmClearAll(false);
+                          setEditingItemId(null);
+                        }}
+                        className={`px-3 py-2 rounded-2xl text-xs font-semibold border whitespace-nowrap flex items-center gap-1.5 transition ${
+                          active
+                            ? isDark
+                              ? 'bg-[#1F312B] border-emerald-500/60 text-emerald-300'
+                              : 'bg-[#16382B]/10 border-[#16382B] text-[#16382B]'
+                            : isDark
+                            ? 'bg-[#141F1B] border-emerald-900/40 text-stone-400 hover:text-stone-200'
+                            : 'bg-white border-[#E5DFD5] text-stone-600 hover:text-stone-900'
+                        }`}
+                      >
+                        <span>{shop.emoji}</span>
+                        <span>{shop.label}</span>
+                        {count > 0 && (
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                              active
+                                ? isDark
+                                  ? 'bg-emerald-500 text-[#0D1411]'
+                                  : 'bg-[#16382B] text-white'
+                                : 'opacity-70'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {activeMainTab === 'recipes' ? (
+              <section className="space-y-4">
+                <div
+                  className={`rounded-3xl p-5 border flex flex-wrap items-center justify-between gap-3 ${
+                    isDark
+                      ? 'bg-[#141F1B] border-emerald-900/40'
+                      : 'bg-white border-[#E5DFD5] shadow-sm'
+                  }`}
+                >
+                  <div>
+                    <h2
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                      className="text-lg font-bold"
+                    >
+                      Favoriete gezinsgerechten
+                    </h2>
+                    <p className="text-xs opacity-75 mt-0.5">
+                      Genereer gezonde kindvriendelijke ideeën (AH & Jumbo) of
+                      bewaar jullie eigen recepten.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowRecipeGenerator((v) => !v);
+                        setShowRecipeForm(false);
+                      }}
+                      className={`px-3.5 py-2 rounded-2xl text-xs font-semibold border flex items-center gap-1.5 transition ${
+                        showRecipeGenerator
+                          ? isDark
+                            ? 'bg-emerald-600 text-white border-emerald-500'
+                            : 'bg-[#16382B] text-white border-[#16382B]'
+                          : isDark
+                          ? 'bg-[#0D1411] border-emerald-700/70 text-emerald-300 hover:bg-emerald-950/50'
+                          : 'bg-[#EEF5F0] border-[#C9DEC9] text-[#16382B] hover:bg-[#E2EFE6]'
+                      }`}
+                    >
+                      <Wand2 className="w-3.5 h-3.5 text-[#C96446]" />
+                      <span>Genereer ideeën</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowRecipeForm((v) => !v);
+                        setShowRecipeGenerator(false);
+                      }}
+                      className="px-4 py-2 rounded-2xl bg-[#C96446] hover:bg-[#B85639] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Eigen gerecht</span>
+                    </button>
+                  </div>
+                </div>
+
+                {showRecipeGenerator && (
+                  <div
+                    className={`rounded-3xl p-5 border space-y-4 ${
+                      isDark
+                        ? 'bg-[#141F1B] border-emerald-700/60 shadow-xl'
+                        : 'bg-white border-[#C9DEC9] shadow-md'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C96446]">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Gezin van 4 (2 volw. + 2 kids) · AH & Jumbo</span>
+                        </span>
+                        <h3
+                          style={{ fontFamily: "'Fraunces', serif" }}
+                          className="text-base sm:text-lg font-bold mt-0.5"
+                        >
+                          Inspiratie voor moeilijke eters
+                        </h3>
+                        <p className="text-xs opacity-75 mt-0.5">
+                          Hoeveelheden afgestemd op 2 volwassenen + 2 kinderen
+                          (7,5 & 6 jaar), op basis van betrouwbare Nederlandse
+                          familiekoks.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowRecipeGenerator(false)}
+                        className="p-1.5 rounded-xl opacity-60 hover:opacity-100"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        {PICKY_STRATEGIES.map((st) => {
+                          const active = generatorStrategy === st.id;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => {
+                                setGeneratorStrategy(st.id);
+                                handleRegenerateRecipes(st.id);
+                              }}
+                              className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap flex items-center gap-1 transition ${
+                                active
+                                  ? isDark
+                                    ? 'bg-emerald-600 text-white border-emerald-500'
+                                    : 'bg-[#16382B] text-white border-[#16382B]'
+                                  : isDark
+                                  ? 'bg-[#0D1411] border-emerald-900/60 text-stone-300'
+                                  : 'bg-[#FAF8F5] border-[#DFD8CC] text-stone-700'
+                              }`}
+                            >
+                              <span>{st.emoji}</span>
+                              <span>{st.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRegenerateRecipes()}
+                        className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center gap-1.5 shadow-xs transition active:scale-95"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>3 nieuwe ideeën</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3">
+                      {generatedPicks.map((pick) => {
+                        const strat = getStrategyMeta(pick.strategy);
+                        const alreadySaved = recipes.some(
+                          (r) =>
+                            String(r.title || '').trim().toLowerCase() ===
+                            pick.title.trim().toLowerCase()
+                        );
+                        return (
+                          <div
+                            key={pick.catalogId}
+                            className={`rounded-2xl p-4 border space-y-3 ${
+                              isDark
+                                ? 'bg-[#0D1411] border-emerald-900/60'
+                                : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                      isDark
+                                        ? 'bg-emerald-950 border-emerald-800/70 text-emerald-300'
+                                        : 'bg-white border-[#DFD8CC] text-[#16382B]'
+                                    }`}
+                                  >
+                                    {strat.emoji} {strat.label}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 text-[11px] opacity-70">
+                                    <Clock className="w-3 h-3" />
+                                    {pick.prepTime}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#16382B]/10 text-[#16382B] dark:bg-emerald-500/15 dark:text-emerald-300">
+                                    AH & Jumbo
+                                  </span>
+                                </div>
+                                <h4
+                                  style={{ fontFamily: "'Fraunces', serif" }}
+                                  className="text-base font-bold"
+                                >
+                                  {pick.title}
+                                </h4>
+                                <p className="text-[11px] font-medium text-[#C96446]">
+                                  {pick.creator}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div
+                              className={`p-2.5 rounded-xl text-xs flex items-start gap-2 ${
+                                isDark
+                                  ? 'bg-[#141F1B] text-stone-300'
+                                  : 'bg-white text-stone-700 border border-[#EAE4DA]'
+                              }`}
+                            >
+                              <Lightbulb className="w-4 h-4 text-[#C96446] shrink-0 mt-0.5" />
+                              <span>{pick.pickyTip}</span>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {pick.ingredients.map((ing, idx) => (
+                                <span
+                                  key={idx}
+                                  className={`px-2 py-0.5 rounded-full text-[11px] border ${
+                                    isDark
+                                      ? 'bg-[#141F1B] border-emerald-900/50 text-stone-300'
+                                      : 'bg-white border-[#E5DFD5] text-stone-700'
+                                  }`}
+                                >
+                                  {ing.quantity ? `${ing.quantity} ` : ''}
+                                  {ing.name}
+                                </span>
+                              ))}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleSaveGeneratedRecipe(pick)}
+                                disabled={alreadySaved}
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition ${
+                                  alreadySaved
+                                    ? 'opacity-60 cursor-default border-emerald-500/40 text-emerald-600 dark:text-emerald-300'
+                                    : isDark
+                                    ? 'bg-[#141F1B] border-emerald-800/60 text-emerald-200 hover:bg-emerald-950/60'
+                                    : 'bg-white border-[#DFD8CC] text-[#16382B] hover:bg-[#F0ECE4]'
+                                }`}
+                              >
+                                <Heart
+                                  className={`w-3.5 h-3.5 ${
+                                    alreadySaved
+                                      ? 'fill-emerald-500 text-emerald-500'
+                                      : 'text-[#C96446]'
+                                  }`}
+                                />
+                                <span>
+                                  {alreadySaved
+                                    ? 'Opgeslagen bij favorieten'
+                                    : 'Bewaar bij favorieten'}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleAddRecipeToShoppingList(pick)
+                                }
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition ${
+                                  isDark
+                                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                                    : 'bg-[#16382B] hover:bg-[#1E4D3B]'
+                                }`}
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>
+                                  Direct op lijst ({pick.ingredients.length})
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {showRecipeForm && (
+                  <form
+                    onSubmit={handleAddRecipe}
+                    className={`rounded-3xl p-5 border space-y-3 ${
+                      isDark
+                        ? 'bg-[#141F1B] border-emerald-800/60'
+                        : 'bg-white border-[#E5DFD5] shadow-md'
+                    }`}
+                  >
+                    <h3 className="text-sm font-bold">
+                      Eigen gezinsgerecht opslaan
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={recipeTitle}
+                        onChange={(e) => setRecipeTitle(e.target.value)}
+                        placeholder="Naam gerecht (bijv. Chili con carne)"
+                        className={`px-3.5 py-2.5 rounded-xl text-sm border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC]'
+                        }`}
+                        required
+                      />
+                      <input
+                        type="text"
+                        value={recipeNote}
+                        onChange={(e) => setRecipeNote(e.target.value)}
+                        placeholder="Korte notitie (optioneel)"
+                        className={`px-3.5 py-2.5 rounded-xl text-sm border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC]'
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1 opacity-75">
+                        Ingrediënten (gescheiden door komma of nieuwe regel)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={recipeIngredientsText}
+                        onChange={(e) =>
+                          setRecipeIngredientsText(e.target.value)
+                        }
+                        placeholder="Bijv.: 350 gram gehakt, 2 blikken kidneybonen, 2 paprika, 1 potje crème fraîche, tortillachips"
+                        className={`w-full p-3 rounded-xl text-sm border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC]'
+                        }`}
+                        required
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowRecipeForm(false)}
+                        className="px-4 py-2 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100"
+                      >
+                        Annuleren
+                      </button>
+                      <button
+                        type="submit"
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold text-white ${
+                          isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                        }`}
+                      >
+                        Gerecht bewaren
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {recipes.length === 0 &&
+                !showRecipeForm &&
+                !showRecipeGenerator ? (
+                  <div
+                    className={`rounded-3xl p-10 border text-center ${
+                      isDark
+                        ? 'bg-[#141F1B]/70 border-emerald-900/40'
+                        : 'bg-white/80 border-[#E5DFD5]'
+                    }`}
+                  >
+                    <UtensilsCrossed className="w-10 h-10 mx-auto mb-3 text-[#C96446] opacity-85" />
+                    <h3
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                      className="text-lg font-bold mb-1"
+                    >
+                      Nog geen favoriete gerechten bewaard
+                    </h3>
+                    <p className="text-xs opacity-75 max-w-sm mx-auto mb-5">
+                      Laat de generator gezonde, kindvriendelijke ideeën
+                      voorstellen (AH & Jumbo) of laad jullie vaste
+                      klassiekers.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowRecipeGenerator(true)}
+                        className={`px-4 py-2.5 rounded-2xl text-xs font-semibold text-white flex items-center gap-1.5 ${
+                          isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                        }`}
+                      >
+                        <Wand2 className="w-4 h-4" />
+                        <span>Open gezinsgerechten-generator</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleLoadStarterRecipes}
+                        className={`px-4 py-2.5 rounded-2xl text-xs font-semibold border flex items-center gap-1.5 ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-800/60 text-emerald-300'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] text-[#16382B]'
+                        }`}
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>Laad 3 klassiekers</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  recipes.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {recipes.map((recipe) => (
+                        <div
+                          key={recipe.id}
+                          className={`rounded-3xl p-4 border flex flex-col justify-between gap-3 ${
+                            isDark
+                              ? 'bg-[#141F1B] border-emerald-900/40'
+                              : 'bg-white border-[#E5DFD5] shadow-xs'
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h3
+                                  style={{ fontFamily: "'Fraunces', serif" }}
+                                  className="text-base font-bold"
+                                >
+                                  {recipe.title}
+                                </h3>
+                                {recipe.creator && (
+                                  <p className="text-[11px] font-medium text-[#C96446]">
+                                    {recipe.creator}
+                                  </p>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteRecipe(recipe.id)}
+                                className="p-1.5 rounded-lg opacity-40 hover:opacity-100 hover:text-red-500"
+                                title="Gerecht verwijderen"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            {recipe.note && (
+                              <p className="text-xs opacity-70 mt-0.5">
+                                {recipe.note}
+                              </p>
+                            )}
+                            {recipe.pickyTip && (
+                              <p className="text-[11px] opacity-80 mt-1.5 flex items-start gap-1.5">
+                                <Lightbulb className="w-3.5 h-3.5 text-[#C96446] shrink-0 mt-0.5" />
+                                <span>{recipe.pickyTip}</span>
+                              </p>
+                            )}
+                            <div className="flex flex-wrap gap-1.5 mt-3">
+                              {(recipe.ingredients || []).map((ing, i) => (
+                                <span
+                                  key={i}
+                                  className={`px-2 py-0.5 rounded-full text-[11px] border ${
+                                    isDark
+                                      ? 'bg-[#0D1411] border-emerald-900/50 text-stone-300'
+                                      : 'bg-[#FAF8F5] border-[#E5DFD5] text-stone-700'
+                                  }`}
+                                >
+                                  {ing.quantity ? `${ing.quantity} ` : ''}
+                                  {ing.name}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAddRecipeToShoppingList(recipe)
+                            }
+                            className={`w-full py-2.5 rounded-2xl text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition ${
+                              isDark
+                                ? 'bg-emerald-600 hover:bg-emerald-500'
+                                : 'bg-[#16382B] hover:bg-[#1E4D3B]'
+                            }`}
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>
+                              Zet op lijst ({(recipe.ingredients || []).length})
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </section>
+            ) : (
+              <>
+                <section className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div
+                    className={`sm:col-span-7 rounded-3xl p-4 sm:p-5 border flex items-center gap-4 ${
+                      isDark
+                        ? 'bg-[#141F1B] border-emerald-900/40'
+                        : 'bg-white border-[#E5DFD5] shadow-sm'
+                    }`}
+                  >
+                    <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                      <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r="26"
+                          stroke="currentColor"
+                          strokeOpacity="0.12"
+                          strokeWidth="6"
+                          fill="none"
+                        />
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r="26"
+                          stroke={isDark ? '#34D399' : '#16382B'}
+                          strokeWidth="6"
+                          strokeLinecap="round"
+                          fill="none"
+                          strokeDasharray={163.36}
+                          strokeDashoffset={
+                            163.36 - (163.36 * progressPct) / 100
+                          }
+                          className="transition-all duration-500"
+                        />
+                      </svg>
+                      <span className="absolute text-xs font-bold">
+                        {progressPct}%
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#C96446]">
+                        {SHOP_LISTS.find((l) => l.id === activeShopList)?.label}
+                      </p>
+                      <h2
+                        style={{ fontFamily: "'Fraunces', serif" }}
+                        className="text-lg sm:text-xl font-bold truncate"
+                      >
+                        {totalCount === 0
+                          ? 'Lijst is nog leeg'
+                          : `${checkedCount} van ${totalCount} gehaald`}
+                      </h2>
+                      <p className="text-xs opacity-70 mt-0.5">
+                        {uncheckedItems.length === 0 && totalCount > 0
+                          ? 'Alles zit in het mandje!'
+                          : `Nog ${uncheckedItems.length} te gaan`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`sm:col-span-5 rounded-3xl p-4 border flex flex-col justify-between gap-2.5 ${
+                      isDark
+                        ? 'bg-[#141F1B] border-emerald-900/40'
+                        : 'bg-white border-[#E5DFD5] shadow-sm'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowStaplesDrawer((v) => !v)}
+                        className={`flex-1 py-2 px-3 rounded-2xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition ${
+                          showStaplesDrawer
+                            ? 'bg-[#C96446] text-white border-[#C96446]'
+                            : isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 hover:bg-[#1B2A24]'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] hover:bg-[#F0ECE4]'
+                        }`}
+                      >
+                        <Star className="w-3.5 h-3.5" />
+                        <span>Vaste ({staples.length})</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openVoiceModal(false)}
+                        className={`flex-1 py-2 px-3 rounded-2xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 hover:bg-[#1B2A24]'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] hover:bg-[#F0ECE4]'
+                        }`}
+                      >
+                        <ClipboardPaste className="w-3.5 h-3.5 text-[#C96446]" />
+                        <span>Keep / Plak</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setGroupByAisle((g) => !g)}
+                        className={`flex-1 py-2 px-3 rounded-2xl text-xs font-semibold border transition ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 hover:bg-[#1B2A24]'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] hover:bg-[#F0ECE4]'
+                        }`}
+                      >
+                        {groupByAisle ? 'Per gangpad' : 'Platte lijst'}
+                      </button>
+
+                      {totalCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearAll((c) => !c)}
+                          className="py-2 px-3 rounded-2xl text-xs font-semibold border border-red-500/30 text-red-500 hover:bg-red-500/10 transition flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Legen</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </section>
+
+                {confirmClearAll && totalCount > 0 && (
+                  <div
+                    className={`rounded-2xl p-3.5 border flex flex-wrap items-center justify-between gap-3 ${
+                      isDark
+                        ? 'bg-red-950/40 border-red-800/50 text-red-200'
+                        : 'bg-red-50 border-red-200 text-red-900'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">
+                      Alle {totalCount} boodschappen op deze lijst wissen?
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearAll(false)}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/80 text-stone-800 hover:bg-white"
+                      >
+                        Annuleren
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearEntireList}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
+                      >
+                        Ja, alles wissen
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {showStaplesDrawer && (
+                  <div
+                    className={`rounded-3xl p-4 border space-y-2.5 ${
+                      isDark
+                        ? 'bg-[#141F1B] border-emerald-900/40'
+                        : 'bg-white border-[#E5DFD5]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
+                        <Star className="w-3.5 h-3.5 text-[#C96446]" />
+                        Vaste boodschappen (tik om toe te voegen)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowStaplesDrawer(false)}
+                        className="p-1 opacity-60 hover:opacity-100"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    {staples.length === 0 ? (
+                      <p className="text-xs opacity-70">
+                        Nog geen vaste boodschappen. Klik op het sterretje naast
+                        een product op de lijst om het hier te bewaren.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {staples.map((s) => {
+                          const meta = getAisleMeta(s.aisle);
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => addFromStaple(s)}
+                              className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 transition active:scale-95 ${
+                                isDark
+                                  ? 'bg-[#0D1411] border-emerald-800/60 hover:border-emerald-400'
+                                  : 'bg-[#FAF8F5] border-[#DFD8CC] hover:border-[#16382B]'
+                              }`}
+                            >
+                              <span>{meta.emoji}</span>
+                              <span>{s.name}</span>
+                              <Plus className="w-3 h-3 opacity-60" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAisleFilter('all')}
+                    className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap border transition ${
+                      selectedAisleFilter === 'all'
+                        ? isDark
+                          ? 'bg-emerald-600 text-white border-emerald-500'
+                          : 'bg-[#16382B] text-white border-[#16382B]'
+                        : isDark
+                        ? 'bg-[#141F1B] border-emerald-900/50 text-stone-300'
+                        : 'bg-white border-[#E5DFD5] text-stone-700'
+                    }`}
+                  >
+                    Alles ({aisleCounts.all || 0})
+                  </button>
+
+                  {AISLES.map((aisle) => {
+                    const count = aisleCounts[aisle.id] || 0;
+                    const active = selectedAisleFilter === aisle.id;
+                    return (
+                      <button
+                        key={aisle.id}
+                        type="button"
+                        onClick={() => setSelectedAisleFilter(aisle.id)}
+                        className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap border flex items-center gap-1.5 transition ${
+                          active
+                            ? isDark
+                              ? 'bg-emerald-600 text-white border-emerald-500'
+                              : 'bg-[#16382B] text-white border-[#16382B]'
+                            : isDark
+                            ? 'bg-[#141F1B] border-emerald-900/50 text-stone-300'
+                            : 'bg-white border-[#E5DFD5] text-stone-700'
+                        }`}
+                      >
+                        <span>{aisle.emoji}</span>
+                        <span>{aisle.shortLabel}</span>
+                        {count > 0 && (
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                              active
+                                ? 'bg-white/20 text-white'
+                                : 'bg-black/5 dark:bg-white/10'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {filteredUnchecked.length === 0 ? (
+                  <div
+                    className={`rounded-3xl p-10 border text-center ${
+                      isDark
+                        ? 'bg-[#141F1B]/70 border-emerald-900/40'
+                        : 'bg-white/80 border-[#E5DFD5]'
+                    }`}
+                  >
+                    <ShoppingBag className="w-10 h-10 mx-auto mb-3 text-[#C96446] opacity-85" />
+                    <h3
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                      className="text-lg font-bold mb-1"
+                    >
+                      {selectedAisleFilter === 'all'
+                        ? 'De boodschappenlijst is helemaal leeg'
+                        : 'Niets in dit gangpad'}
+                    </h3>
+                    <p className="text-xs opacity-75 max-w-xs mx-auto">
+                      Voeg hieronder producten toe of gebruik{' '}
+                      <strong>Inspreken</strong> om meerdere boodschappen
+                      tegelijk te dicteren.
+                    </p>
+                  </div>
+                ) : groupByAisle && selectedAisleFilter === 'all' ? (
+                  groupedByAisle.map((group) => (
+                    <div key={group.id} className="space-y-2">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
+                          <span>{group.emoji}</span>
+                          <span>{group.label}</span>
+                        </span>
+                        <span className="text-xs opacity-50">
+                          {group.items.length}
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        {group.items.map((item) => (
+                          <ShoppingItemRow
+                            key={item.id}
+                            item={item}
+                            isDark={isDark}
+                            isEditing={editingItemId === item.id}
+                            isStaple={isItemStaple(item.name)}
+                            onStartEdit={() =>
+                              setEditingItemId((prev) =>
+                                prev === item.id ? null : item.id
+                              )
+                            }
+                            onUpdateItem={(patch) =>
+                              updateItemDetails(item, patch)
+                            }
+                            onToggle={() => toggleItemChecked(item)}
+                            onToggleStaple={() => toggleStaple(item)}
+                            onDelete={() => deleteShoppingItem(item.id)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="space-y-2">
+                    {filteredUnchecked.map((item) => (
+                      <ShoppingItemRow
+                        key={item.id}
+                        item={item}
+                        isDark={isDark}
+                        isEditing={editingItemId === item.id}
+                        showAisleBadge
+                        isStaple={isItemStaple(item.name)}
+                        onStartEdit={() =>
+                          setEditingItemId((prev) =>
+                            prev === item.id ? null : item.id
+                          )
+                        }
+                        onUpdateItem={(patch) => updateItemDetails(item, patch)}
+                        onToggle={() => toggleItemChecked(item)}
+                        onToggleStaple={() => toggleStaple(item)}
+                        onDelete={() => deleteShoppingItem(item.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {checkedItems.length > 0 && (
+                  <div
+                    className={`rounded-3xl p-4 border space-y-3 ${
+                      isDark
+                        ? 'bg-[#141F1B]/60 border-emerald-900/30'
+                        : 'bg-white/70 border-[#E5DFD5]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowCheckedSection((v) => !v)}
+                        className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-75"
+                      >
+                        {showCheckedSection ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                        <span>In het mandje ({checkedItems.length})</span>
+                      </button>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={uncheckAllItems}
+                          className="text-xs opacity-70 hover:opacity-100 flex items-center gap-1"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Terugzetten</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearCheckedItems}
+                          className="text-xs text-red-500 hover:underline font-semibold"
+                        >
+                          Opruimen
+                        </button>
+                      </div>
+                    </div>
+
+                    {showCheckedSection && (
+                      <div className="space-y-1.5">
+                        {checkedItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className={`px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-3 opacity-60 ${
+                              isDark ? 'bg-[#0D1411]/70' : 'bg-[#FAF8F5]'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleItemChecked(item)}
+                              className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                            >
+                              <span
+                                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-white ${
+                                  isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                                }`}
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                              </span>
+                              <span className="text-sm line-through truncate">
+                                {item.name}
+                                {item.quantity ? ` (${item.quantity})` : ''}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteShoppingItem(item.id)}
+                              className="p-1.5 opacity-60 hover:opacity-100 hover:text-red-500"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </main>
+
+          {undoToast && (
+            <div className="fixed bottom-24 inset-x-0 z-40 px-4 pointer-events-none flex justify-center">
+              <div
+                className={`pointer-events-auto px-4 py-2.5 rounded-2xl shadow-xl border flex items-center gap-3 text-xs font-semibold ${
+                  isDark
+                    ? 'bg-[#1D2F28] border-emerald-700/70 text-emerald-100'
+                    : 'bg-[#16382B] border-[#16382B] text-white'
+                }`}
+              >
+                <span>
+                  <span className="font-bold">{undoToast.itemName}</span> in
+                  mandje
+                </span>
+                <button
+                  type="button"
+                  onClick={handleUndoCheck}
+                  className="px-2.5 py-1 rounded-xl bg-[#C96446] hover:bg-[#B85639] text-white font-bold flex items-center gap-1"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Ongedaan maken</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {duplicatePrompt && (
+            <div className="fixed bottom-24 inset-x-0 z-40 px-4 pointer-events-none flex justify-center">
+              <div
+                className={`pointer-events-auto max-w-md w-full p-4 rounded-3xl shadow-2xl border space-y-2.5 ${
+                  isDark
+                    ? 'bg-[#141F1B] border-amber-500/60 text-[#F2EFE9]'
+                    : 'bg-white border-[#C96446] text-[#1C2420]'
+                }`}
+              >
+                <p className="text-xs font-bold">
+                  "{duplicatePrompt.existingItem.name}" staat al op deze lijst
+                  {duplicatePrompt.existingItem.quantity
+                    ? ` (${duplicatePrompt.existingItem.quantity})`
+                    : ''}
+                  .
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={confirmMergeDuplicate}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold text-white ${
+                      isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                    }`}
+                  >
+                    Verhogen naar{' '}
+                    {combineQuantities(
+                      duplicatePrompt.existingItem.quantity,
+                      duplicatePrompt.incomingQty
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmAddDuplicateSeparately}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border ${
+                      isDark
+                        ? 'border-emerald-900/60 hover:bg-[#1B2A24]'
+                        : 'border-[#DFD8CC] hover:bg-[#FAF8F5]'
+                    }`}
+                  >
+                    Los toevoegen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDuplicatePrompt(null)}
+                    className="p-2 rounded-xl opacity-60 hover:opacity-100"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeMainTab === 'list' && (
+            <div className="fixed bottom-0 inset-x-0 z-30 p-3 sm:p-4 pointer-events-none">
+              <div className="max-w-3xl mx-auto pointer-events-auto space-y-2">
+                {autocompleteSuggestions.length > 0 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 px-1 no-scrollbar">
+                    {autocompleteSuggestions.map((sug) => {
+                      const meta = getAisleMeta(sug.aisle);
+                      return (
+                        <button
+                          key={sug.name}
+                          type="button"
+                          onClick={async () => {
+                            setNewItemName('');
+                            setNewItemQty('');
+                            setNewItemNote('');
+                            setAisleManuallySet(false);
+                            await addShoppingItem({
+                              name: sug.name,
+                              aisle: sug.aisle,
+                              listId: activeShopList,
+                            });
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-semibold border shadow-md backdrop-blur-md whitespace-nowrap flex items-center gap-1.5 transition ${
+                            isDark
+                              ? 'bg-[#141F1B]/95 border-emerald-700/70 text-emerald-200 hover:bg-emerald-900/70'
+                              : 'bg-white/95 border-[#DFD8CC] text-[#16382B] hover:bg-[#FAF8F5]'
+                          }`}
+                        >
+                          <span>{meta.emoji}</span>
+                          <span>{sug.name}</span>
+                          <Plus className="w-3 h-3 opacity-60" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <form
+                  onSubmit={handleQuickAddSubmit}
+                  className={`rounded-3xl p-2.5 sm:p-3 border shadow-2xl backdrop-blur-xl transition-colors ${
+                    isDark
+                      ? 'bg-[#141F1B]/92 border-emerald-800/60 shadow-black/70'
+                      : 'bg-white/92 border-[#DFD8CC] shadow-stone-900/15'
+                  }`}
+                >
+                  {showExtraInputs && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2.5 px-1">
+                      <input
+                        type="text"
+                        value={newItemQty}
+                        onChange={(e) => setNewItemQty(e.target.value)}
+                        placeholder="Aantal (bijv. 2 pakken)"
+                        className={`px-3.5 py-2 rounded-xl text-xs border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                        }`}
+                      />
+                      <input
+                        type="text"
+                        value={newItemNote}
+                        onChange={(e) => setNewItemNote(e.target.value)}
+                        placeholder="Notitie (bijv. alleen bio)"
+                        className={`px-3.5 py-2 rounded-xl text-xs border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                        }`}
+                      />
+                      <select
+                        value={newItemAisle}
+                        onChange={(e) => {
+                          setNewItemAisle(e.target.value);
+                          setAisleManuallySet(true);
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                        }`}
+                      >
+                        {AISLES.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.emoji} {a.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowExtraInputs((v) => !v)}
+                      className={`p-2.5 rounded-2xl border text-xs font-semibold shrink-0 transition ${
+                        showExtraInputs
+                          ? 'bg-[#C96446]/15 border-[#C96446] text-[#C96446]'
+                          : isDark
+                          ? 'bg-[#0D1411] border-emerald-900/60 opacity-75'
+                          : 'bg-[#FAF8F5] border-[#DFD8CC] opacity-75'
+                      }`}
+                      title="Aantal, notitie of gangpad instellen"
+                    >
+                      {getAisleMeta(newItemAisle).emoji}
+                    </button>
+
+                    <input
+                      type="text"
+                      value={newItemName}
+                      onChange={(e) => setNewItemName(e.target.value)}
+                      placeholder="Product toevoegen..."
+                      className={`flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl text-sm border outline-none transition ${
+                        isDark
+                          ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                          : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                      }`}
+                    />
+
+                    <button
+                      type="submit"
+                      disabled={!newItemName.trim()}
+                      className={`p-3 rounded-2xl text-white font-semibold shrink-0 transition disabled:opacity-40 ${
+                        isDark
+                          ? 'bg-emerald-600 hover:bg-emerald-500'
+                          : 'bg-[#16382B] hover:bg-[#1E4D3B]'
+                      }`}
+                      title="Toevoegen"
+                    >
+                      <Plus className="w-5 h-5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openVoiceModal(true)}
+                      className="px-3.5 py-3 rounded-2xl bg-[#C96446] hover:bg-[#B85639] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-md transition active:scale-95"
+                      title="Spreek meerdere boodschappen in of plak vanuit Google Keep"
+                    >
+                      <Mic className="w-4 h-4" />
+                      <span className="hidden sm:inline">Inspreken</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {showVoiceModal && (
+            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+              <div
+                className={`w-full max-w-lg rounded-3xl p-6 border shadow-2xl max-h-[90vh] overflow-y-auto ${
+                  isDark
+                    ? 'bg-[#141F1B] border-emerald-800/60 text-[#F2EFE9]'
+                    : 'bg-white border-[#E5DFD5] text-[#1C2420]'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-[#C96446]" />
+                    <h2
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                      className="text-lg font-bold"
+                    >
+                      Inspreken of plakken
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopListening();
+                      setShowVoiceModal(false);
+                    }}
+                    className="p-1.5 rounded-xl opacity-60 hover:opacity-100"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 mb-4">
+                  <button
+                    type="button"
+                    onClick={isListening ? stopListening : startListening}
+                    className={`flex-1 py-3 px-4 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 transition ${
+                      isListening
+                        ? 'bg-red-600 text-white animate-pulse'
+                        : 'bg-[#C96446] text-white hover:bg-[#B85639]'
+                    }`}
+                  >
+                    {isListening ? (
+                      <>
+                        <MicOff className="w-4 h-4" />
+                        <span>Luisteren stoppen...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="w-4 h-4" />
+                        <span>Start microfoon (Nederlands)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {voiceError && (
+                  <p className="text-xs text-amber-500 mb-3">{voiceError}</p>
+                )}
+
+                <label className="block text-xs font-semibold uppercase tracking-wider opacity-70 mb-1.5">
+                  Gesproken tekst of geplakte lijst (bijv. uit Google Keep)
+                </label>
+                <textarea
+                  rows={4}
+                  value={voiceTranscript}
+                  onChange={(e) => handleTranscriptManualChange(e.target.value)}
+                  placeholder="Zeg of plak bijv.: 2 liter halfvolle melk, bananen, volkorenbrood en een potje pesto..."
+                  className={`w-full p-3.5 rounded-2xl text-sm border outline-none mb-4 ${
+                    isDark
+                      ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                      : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                  }`}
+                />
+
+                {parsedCandidates.length > 0 && (
+                  <div className="space-y-2 mb-5">
+                    <p className="text-xs font-bold uppercase tracking-wider opacity-75">
+                      Herkende boodschappen ({parsedCandidates.length})
+                    </p>
+                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                      {parsedCandidates.map((cand) => (
+                        <div
+                          key={cand.tempId}
+                          className={`p-2.5 rounded-2xl border flex items-center gap-2 ${
+                            isDark
+                              ? 'bg-[#0D1411] border-emerald-900/50'
+                              : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                          }`}
+                        >
+                          <input
+                            type="text"
+                            value={cand.quantity}
+                            onChange={(e) =>
+                              updateCandidate(
+                                cand.tempId,
+                                'quantity',
+                                e.target.value
+                              )
+                            }
+                            placeholder="Aantal"
+                            className="w-20 px-2 py-1 rounded-lg text-xs border border-stone-300/40 bg-transparent outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={cand.name}
+                            onChange={(e) =>
+                              updateCandidate(
+                                cand.tempId,
+                                'name',
+                                e.target.value
+                              )
+                            }
+                            className="flex-1 min-w-0 px-2 py-1 rounded-lg text-xs font-semibold bg-transparent outline-none"
+                          />
+                          <select
+                            value={cand.aisle}
+                            onChange={(e) =>
+                              updateCandidate(
+                                cand.tempId,
+                                'aisle',
+                                e.target.value
+                              )
+                            }
+                            className={`px-2 py-1 rounded-lg text-xs border outline-none ${
+                              isDark
+                                ? 'bg-[#141F1B] border-emerald-900/60'
+                                : 'bg-white border-[#DFD8CC]'
+                            }`}
+                          >
+                            {AISLES.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.emoji} {a.shortLabel}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => removeCandidate(cand.tempId)}
+                            className="p-1 opacity-60 hover:text-red-500"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopListening();
+                      setShowVoiceModal(false);
+                    }}
+                    className="px-4 py-2.5 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100"
+                  >
+                    Annuleren
+                  </button>
+                  <button
+                    type="button"
+                    disabled={parsedCandidates.length === 0}
+                    onClick={confirmAddParsedCandidates}
+                    className={`px-5 py-2.5 rounded-xl text-xs font-semibold text-white disabled:opacity-40 ${
+                      isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                    }`}
+                  >
+                    Alles toevoegen ({parsedCandidates.length})
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showManageModal && (
+            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+              <div
+                className={`w-full max-w-lg rounded-3xl p-6 border shadow-2xl max-h-[90vh] overflow-y-auto ${
+                  isDark
+                    ? 'bg-[#141F1B] border-emerald-800/60 text-[#F2EFE9]'
+                    : 'bg-white border-[#E5DFD5] text-[#1C2420]'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-5">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-[#C96446]" />
+                    <h2
+                      style={{ fontFamily: "'Fraunces', serif" }}
+                      className="text-lg font-bold"
+                    >
+                      Gezin & Back-up
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowManageModal(false)}
+                    className="p-1.5 rounded-xl opacity-60 hover:opacity-100"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div
+                  className={`p-4 rounded-2xl border mb-5 space-y-2.5 ${
+                    isDark
+                      ? 'bg-[#0D1411] border-emerald-800/60'
+                      : 'bg-[#FAF8F5] border-[#DFD8CC]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <Download className="w-3.5 h-3.5 text-[#C96446]" />
+                      <span>1-klik Back-upcode</span>
+                    </h3>
+                  </div>
+                  <p className="text-xs opacity-75">
+                    Kopieer hiermee jullie volledige huishouden (accounts,
+                    wachtwoorden, gerechten, vaste boodschappen én huidige lijst)
+                    als veilige reservekopie.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyBackupCode}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#C96446] hover:bg-[#B85639] text-white text-xs font-semibold flex items-center justify-center gap-2 transition"
+                  >
+                    <Copy className="w-4 h-4" />
+                    <span>1-klik Back-upcode kopiëren</span>
+                  </button>
+                  {backupCopiedMsg && (
+                    <p className="text-xs text-emerald-500 font-semibold">
+                      {backupCopiedMsg}
+                    </p>
+                  )}
+                  {backupPreviewText && (
+                    <textarea
+                      readOnly
+                      rows={2}
+                      value={backupPreviewText}
+                      onFocus={(e) => e.target.select()}
+                      className={`w-full p-2 rounded-xl text-[11px] font-mono border outline-none ${
+                        isDark
+                          ? 'bg-[#141F1B] border-emerald-900/60'
+                          : 'bg-white border-[#DFD8CC]'
+                      }`}
+                    />
+                  )}
+                </div>
+
+                <div className="mb-5">
+                  <h3 className="text-xs font-bold uppercase tracking-wider opacity-70 mb-2 flex items-center gap-1.5">
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>
+                      Gekoppelde gezinsleden ({householdMembersList.length})
+                    </span>
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {householdMembersList.map((m) => (
+                      <span
+                        key={m.key}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-800/60 text-emerald-200'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] text-[#16382B]'
+                        }`}
+                      >
+                        {m.name}
+                        {m.key === session.memberKey ? ' (jij)' : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleUpdateFamilyPassword}
+                  className="pt-4 border-t border-stone-200/50 dark:border-emerald-900/40 space-y-3"
+                >
+                  <label className="block text-xs font-semibold opacity-80">
+                    Nieuw gedeeld gezinswachtwoord instellen
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="password"
+                      value={newFamilyPassInput}
+                      onChange={(e) => setNewFamilyPassInput(e.target.value)}
+                      placeholder="Nieuw gezinswachtwoord"
+                      className={`flex-1 px-3.5 py-2 rounded-xl text-xs border outline-none ${
+                        isDark
+                          ? 'bg-[#0D1411] border-emerald-900/60'
+                          : 'bg-[#FAF8F5] border-[#DFD8CC]'
+                      }`}
+                    />
+                    <button
+                      type="submit"
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold text-white ${
+                        isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                      }`}
+                    >
+                      Opslaan
+                    </button>
+                  </div>
+                  {familyPassUpdatedMsg && (
+                    <p className="text-xs text-emerald-500 font-semibold">
+                      {familyPassUpdatedMsg}
+                    </p>
+                  )}
+                </form>
+
+                <div className="mt-5 pt-4 border-t border-stone-200/50 dark:border-emerald-900/40 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Mic className="w-3.5 h-3.5 text-[#C96446]" />
+                    <span>Siri / Google Assistent snelkoppeling</span>
+                  </h3>
+                  <p className="text-xs opacity-75">
+                    Gebruik deze link op jullie Vercel-adres in een Apple
+                    Opdracht of Google Routine om handsfree producten op de
+                    lijst te zetten:
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <code
+                      className={`flex-1 px-3 py-2 rounded-xl text-[11px] truncate border ${
+                        isDark
+                          ? 'bg-[#0D1411] border-emerald-900/60 text-emerald-300'
+                          : 'bg-[#FAF8F5] border-[#DFD8CC] text-stone-700'
+                      }`}
+                    >
+                      {`${
+                        typeof window !== 'undefined'
+                          ? window.location.origin + window.location.pathname
+                          : 'https://jullie-app.vercel.app/'
+                      }?add=melk,brood`}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const base =
+                          typeof window !== 'undefined'
+                            ? window.location.origin + window.location.pathname
+                            : 'https://jullie-app.vercel.app/';
+                        copyTextSafely(`${base}?add=`);
+                        setShortcutCopied(true);
+                        setTimeout(() => setShortcutCopied(false), 2500);
+                      }}
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold text-white shrink-0 ${
+                        isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                      }`}
+                    >
+                      {shortcutCopied ? 'Gekopieerd!' : 'Kopieer'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function ShoppingItemRow({
+  item,
+  isDark,
+  isEditing = false,
+  showAisleBadge = false,
+  isStaple = false,
+  onStartEdit,
+  onUpdateItem,
+  onToggle,
+  onToggleStaple,
+  onDelete,
+}) {
+  const aisleMeta = getAisleMeta(item.aisle);
+  const [noteDraft, setNoteDraft] = useState(item.note || '');
+
+  useEffect(() => {
+    setNoteDraft(item.note || '');
+  }, [item.note, isEditing]);
+
+  return (
+    <div
+      className={`group rounded-2xl border transition-all ${
+        isDark
+          ? 'bg-[#141F1B] border-emerald-900/40 hover:border-emerald-700/70'
+          : 'bg-white border-[#E5DFD5] hover:border-[#C8BFB0] shadow-xs'
+      }`}
+    >
+      <div className="px-3.5 py-3 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
+            isDark
+              ? 'border-emerald-500/70 hover:bg-emerald-500/20'
+              : 'border-[#16382B]/40 hover:border-[#16382B]'
+          }`}
+          title="Afvinken"
+        />
+
+        <button
+          type="button"
+          onClick={onStartEdit}
+          className="min-w-0 flex-1 text-left"
+          title="Tik om aantal, notitie of gangpad aan te passen"
+        >
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-semibold truncate">{item.name}</span>
+            {item.quantity && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                  isDark
+                    ? 'bg-emerald-950 text-emerald-300'
+                    : 'bg-[#F0ECE4] text-[#16382B]'
+                }`}
+              >
+                {item.quantity}
+              </span>
+            )}
+            {showAisleBadge && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                  isDark ? aisleMeta.badgeDark : aisleMeta.badgeLight
+                }`}
+              >
+                {aisleMeta.emoji} {aisleMeta.shortLabel}
+              </span>
+            )}
+          </div>
+          {(item.note || item.addedBy) && (
+            <p className="text-[11px] opacity-70 mt-0.5 truncate">
+              {item.note && (
+                <span className="font-medium text-[#C96446]">
+                  {item.note}
+                  {item.addedBy ? ' · ' : ''}
+                </span>
+              )}
+              {item.addedBy && <span>Door {item.addedBy}</span>}
+            </p>
+          )}
+        </button>
+
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            onClick={onStartEdit}
+            className={`p-2 rounded-xl transition ${
+              isEditing
+                ? 'text-[#C96446] opacity-100'
+                : 'opacity-40 hover:opacity-100'
+            }`}
+            title="Aantal of notitie bewerken"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onToggleStaple}
+            className={`p-2 rounded-xl transition ${
+              isStaple
+                ? 'text-amber-500 opacity-100'
+                : 'opacity-40 hover:opacity-100'
+            }`}
+            title={
+              isStaple
+                ? 'Verwijderen uit vaste boodschappen'
+                : 'Opslaan als vaste boodschap'
+            }
+          >
+            <Star className={`w-4 h-4 ${isStaple ? 'fill-amber-500' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="p-2 rounded-xl opacity-45 hover:opacity-100 hover:text-red-500 transition"
+            title="Verwijderen"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {isEditing && (
+        <div
+          className={`px-3.5 pb-3 pt-2 border-t flex flex-wrap items-center gap-2 ${
+            isDark ? 'border-emerald-900/40' : 'border-[#EFECE6]'
+          }`}
+        >
+          <div
+            className={`inline-flex items-center rounded-xl border p-0.5 ${
+              isDark
+                ? 'bg-[#0D1411] border-emerald-900/60'
+                : 'bg-[#FAF8F5] border-[#DFD8CC]'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateItem({
+                  quantity: adjustQuantityString(item.quantity, -1),
+                })
+              }
+              className="p-1.5 rounded-lg hover:bg-black/5"
+              title="Aantal verlagen"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <span className="px-2.5 text-xs font-bold min-w-[2.5rem] text-center">
+              {item.quantity || '1x'}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateItem({
+                  quantity: adjustQuantityString(item.quantity, 1),
+                })
+              }
+              className="p-1.5 rounded-lg hover:bg-black/5"
+              title="Aantal verhogen"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <input
+            type="text"
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            onBlur={() => {
+              if (noteDraft.trim() !== (item.note || '')) {
+                onUpdateItem({ note: noteDraft.trim() });
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onUpdateItem({ note: noteDraft.trim() });
+                onStartEdit();
+              }
+            }}
+            placeholder="Notitie (bijv. alleen bio)"
+            className={`flex-1 min-w-[130px] px-3 py-1.5 rounded-xl text-xs border outline-none ${
+              isDark
+                ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+            }`}
+          />
+
+          <select
+            value={item.aisle || 'overig'}
+            onChange={(e) => onUpdateItem({ aisle: e.target.value })}
+            className={`px-2.5 py-1.5 rounded-xl text-xs border outline-none ${
+              isDark
+                ? 'bg-[#0D1411] border-emerald-900/60'
+                : 'bg-[#FAF8F5] border-[#DFD8CC]'
+            }`}
+          >
+            {AISLES.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.emoji} {a.shortLabel}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (noteDraft.trim() !== (item.note || '')) {
+                onUpdateItem({ note: noteDraft.trim() });
+              }
+              onStartEdit();
+            }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold text-white ${
+              isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+            }`}
+          >
+            Gereed
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ShoppingListApp />
+    </ErrorBoundary>
+  );
+}
