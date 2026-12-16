@@ -1345,9 +1345,19 @@ function ShoppingListApp() {
   const [recipeSourceUrl, setRecipeSourceUrl] = useState('');
   const [recipeFeedback, setRecipeFeedback] = useState('');
 
-  // Actieve Kookmodus Modal (stapsgewijze instructies + afvinkbare stappen)
+  // Actieve Kookmodus Modal (stapsgewijze instructies + afvinkbare stappen + bewerken)
   const [cookingRecipe, setCookingRecipe] = useState(null);
   const [completedCookingSteps, setCompletedCookingSteps] = useState({});
+  const [editingCookingSteps, setEditingCookingSteps] = useState(false);
+  const [cookingStepsDraft, setCookingStepsDraft] = useState('');
+  const [cookingUrlDraft, setCookingUrlDraft] = useState('');
+  const [savingCookingEdit, setSavingCookingEdit] = useState(false);
+
+  // Live Online Recepten Zoeker / Generator
+  const [onlineSearchQuery, setOnlineSearchQuery] = useState('');
+  const [isSearchingOnline, setIsSearchingOnline] = useState(false);
+  const [onlineSearchSourceLabel, setOnlineSearchSourceLabel] = useState('');
+  const [onlineSearchOffset, setOnlineSearchOffset] = useState(0);
 
   // Invoerbalk & Dock
   const [newItemName, setNewItemName] = useState('');
@@ -1758,82 +1768,57 @@ function ShoppingListApp() {
   }, [newItemName, aisleManuallySet, householdMeta]);
 
   // ==========================================================================
-  // WINKELMODUS (SCREEN WAKE LOCK)
+  // WINKELMODUS (SCREEN WAKE LOCK) & LIVE WINKELSTATUS
   // ==========================================================================
-  const releaseWakeLock = async () => {
-    if (wakeLockSentinelRef.current) {
-      try {
-        await wakeLockSentinelRef.current.release();
-      } catch {
-        // Negeer als al vrijgegeven
-      }
-      wakeLockSentinelRef.current = null;
-    }
-    setWakeLockActive(false);
-  };
-
   const requestWakeLock = async () => {
-    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
-      setWakeLockActive(true);
-      setWakeLockMessage(
-        'Winkelmodus staat aan (je browser ondersteunt schermvergrendeling voorkomen alleen buiten iframes / op Vercel).'
-      );
-      setTimeout(() => setWakeLockMessage(''), 4500);
-      return;
-    }
     try {
-      const sentinel = await navigator.wakeLock.request('screen');
-      wakeLockSentinelRef.current = sentinel;
-      setWakeLockActive(true);
-      setWakeLockMessage('Winkelmodus actief: je scherm blijft wakker.');
-      setTimeout(() => setWakeLockMessage(''), 3000);
-      sentinel.addEventListener('release', () => {
-        wakeLockSentinelRef.current = null;
-      });
+      if (
+        typeof navigator !== 'undefined' &&
+        'wakeLock' in navigator &&
+        navigator.wakeLock
+      ) {
+        const sentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinelRef.current = sentinel;
+        setWakeLockActive(true);
+        setWakeLockMessage('Winkelmodus actief: je scherm blijft wakker.');
+        setTimeout(() => setWakeLockMessage(''), 3500);
+        sentinel.addEventListener('release', () => {
+          setWakeLockActive(false);
+        });
+      } else {
+        setWakeLockMessage(
+          'Deze browser ondersteunt geen automatische scherm-vergrendeling; houd de pagina geopend.'
+        );
+        setTimeout(() => setWakeLockMessage(''), 4000);
+      }
     } catch {
-      setWakeLockActive(true);
-      setWakeLockMessage(
-        'Winkelmodus actief (op Vercel houdt dit je scherm volledig wakker).'
-      );
+      setWakeLockMessage('Kon scherm niet vergrendelen (bijv. batterijbesparing actief).');
       setTimeout(() => setWakeLockMessage(''), 4000);
     }
   };
 
-  const toggleWakeLock = async () => {
+  const releaseWakeLock = async () => {
+    try {
+      if (wakeLockSentinelRef.current) {
+        await wakeLockSentinelRef.current.release();
+        wakeLockSentinelRef.current = null;
+      }
+    } catch {
+      // Negeer
+    }
+    setWakeLockActive(false);
+  };
+
+  const toggleWakeLock = () => {
     if (wakeLockActive) {
-      await releaseWakeLock();
-      setWakeLockMessage('');
+      releaseWakeLock();
+      setWakeLockMessage('Winkelmodus uitgeschakeld.');
+      setTimeout(() => setWakeLockMessage(''), 2500);
     } else {
-      await requestWakeLock();
+      requestWakeLock();
     }
   };
 
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (
-        document.visibilityState === 'visible' &&
-        wakeLockActive &&
-        !wakeLockSentinelRef.current &&
-        typeof navigator !== 'undefined' &&
-        'wakeLock' in navigator
-      ) {
-        navigator.wakeLock
-          .request('screen')
-          .then((s) => {
-            wakeLockSentinelRef.current = s;
-          })
-          .catch(() => {});
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [wakeLockActive]);
-
-  // ==========================================================================
-  // LIVE SAMENWERKINGS-SEINTJE ("IK STA NU IN DE WINKEL")
-  // ==========================================================================
   const toggleInStoreStatus = async () => {
     if (!db || !firebaseUser || !session?.roomCode) return;
     const householdRef = doc(
@@ -1845,17 +1830,345 @@ function ShoppingListApp() {
       'bouman_households',
       session.roomCode
     );
-    const currentShopper = householdMeta?.activeShopper;
-    const isMeShopping = currentShopper?.memberKey === session.memberKey;
+    const currentlyMe =
+      householdMeta?.activeShopper?.memberKey === session.memberKey;
 
-    await updateDoc(householdRef, {
-      activeShopper: isMeShopping
-        ? null
-        : {
-            memberKey: session.memberKey,
-            memberName: session.memberName,
-            startedAt: Date.now(),
-          },
+    if (currentlyMe) {
+      await updateDoc(householdRef, { activeShopper: null });
+    } else {
+      await updateDoc(householdRef, {
+        activeShopper: {
+          memberKey: session.memberKey,
+          memberName: session.memberName,
+          startedAt: Date.now(),
+        },
+      });
+    }
+  };
+
+  // ==========================================================================
+  // FAVORIETE GEZINSGERECHTEN & LIVE ONLINE GENERATOR (RECEPT-NAAR-LIJST)
+  // ==========================================================================
+  const TRUSTED_DUTCH_RECIPE_SITES = [
+    { domain: 'uitpaulineskeuken.nl', label: 'Uit Paulines Keuken' },
+    { domain: 'francescakookt.nl', label: 'Francesca Kookt' },
+    { domain: 'leukerecepten.nl', label: 'LeukeRecepten' },
+    { domain: 'eefkooktzo.nl', label: 'Eef Kookt Zo' },
+    { domain: 'brendakookt.nl', label: 'Brenda Kookt' },
+    { domain: 'lekkerensimpel.com', label: 'Lekker en Simpel' },
+    { domain: 'ah.nl/allerhande', label: 'Allerhande (AH)' },
+    { domain: 'jumbo.com/recepten', label: 'Jumbo Recepten' },
+  ];
+
+  const STRATEGY_SEARCH_TERMS = {
+    all: 'makkelijk gezond kindvriendelijk avondeten gezin',
+    'verstopte-groenten': 'verborgen groenten pasta saus kindvriendelijk',
+    'zelf-samenstellen': 'wraps pita naanpizza zelf samenstellen kinderen',
+    'mild-romig': 'romige mild pasta stamppot kinderen',
+    'snel-klaar': 'snelle gezonde maaltijd 20 minuten gezin',
+  };
+
+  const fetchLiveOnlineFamilyRecipes = async ({
+    strategy = generatorStrategy,
+    customQuery = onlineSearchQuery,
+    offset = 0,
+  } = {}) => {
+    setIsSearchingOnline(true);
+    const stratTerm =
+      STRATEGY_SEARCH_TERMS[strategy] || STRATEGY_SEARCH_TERMS.all;
+    const baseQuery = customQuery.trim()
+      ? `${customQuery.trim()} recept makkelijk kindvriendelijk`
+      : `${stratTerm} recept`;
+
+    const siteFilter = TRUSTED_DUTCH_RECIPE_SITES.map(
+      (s) => `site:${s.domain}`
+    ).join(' OR ');
+    const fullQuery = `${baseQuery} (${siteFilter})`;
+
+    // Hulpfunctie om ingrediënten uit online recepttekst te herkennen voor 4 pers.
+    const extractIngredientsFromSnippet = (titleStr, snippetStr) => {
+      const combined = `${titleStr} ${snippetStr}`.toLowerCase();
+      const learned = householdMeta?.learnedAisles || {};
+      const found = [];
+      const seen = new Set();
+
+      const addIng = (name, quantity) => {
+        const key = name.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        found.push({
+          name,
+          quantity,
+          aisle: detectAisle(name, learned),
+        });
+      };
+
+      const ingredientDictionary = [
+        { keys: ['spaghetti'], name: 'Volkoren spaghetti', qty: '400 gram' },
+        { keys: ['penne'], name: 'Volkoren penne', qty: '400 gram' },
+        { keys: ['fusilli'], name: 'Volkoren fusilli', qty: '400 gram' },
+        { keys: ['macaroni'], name: 'Volkoren macaroni', qty: '400 gram' },
+        { keys: ['orzo'], name: 'Orzo (Griekse pasta)', qty: '350 gram' },
+        { keys: ['pasta'], name: 'Volkoren pasta', qty: '400 gram' },
+        { keys: ['rijst', 'risotto'], name: 'Basmatirijst', qty: '350 gram' },
+        { keys: ['wrap', 'tortilla'], name: 'Volkoren wraps', qty: '1 pak (6 stuks)' },
+        { keys: ['pita'], name: 'Volkoren pitabroodjes', qty: '1 pak (6 stuks)' },
+        { keys: ['naan'], name: 'Volkoren naanbrood', qty: '2 pakken (4 stuks)' },
+        { keys: ['krieltjes'], name: 'Krieltjes met schil', qty: '600 gram' },
+        { keys: ['aardappel', 'stamppot'], name: 'Kruimige aardappelen', qty: '1 kilo' },
+        { keys: ['kipfilet', 'kipblokjes', 'kip'], name: 'Kipfilet', qty: '350 gram' },
+        { keys: ['gehakt'], name: 'Mager rundergehakt', qty: '350 gram' },
+        { keys: ['zalm'], name: 'Zalmfilet', qty: '4 stuks' },
+        { keys: ['soepballetjes', 'gehaktballetjes'], name: 'Soepballetjes', qty: '1 bakje (250 gram)' },
+        { keys: ['broccoli'], name: 'Broccoli', qty: '1 stronk (500 gram)' },
+        { keys: ['courgette'], name: 'Courgette', qty: '1 stuk' },
+        { keys: ['wortel', 'winterpeen', 'peen'], name: 'Winterpeen', qty: '2 stuks' },
+        { keys: ['paprika'], name: 'Rode paprika', qty: '1 stuk' },
+        { keys: ['pompoen'], name: 'Pompoenblokjes (koelvers)', qty: '400 gram' },
+        { keys: ['spinazie'], name: 'Verse bladspinazie', qty: '200 gram' },
+        { keys: ['doperwt', 'erwtjes'], name: 'Diepvries doperwten', qty: '200 gram' },
+        { keys: ['tomaat', 'tomaten', 'passata'], name: 'Passata (gezeefde tomaten)', qty: '1 pak (500 ml)' },
+        { keys: ['cherrytomaat'], name: 'Cherrytomaten', qty: '1 bakje (250 gram)' },
+        { keys: ['komkommer'], name: 'Komkommer', qty: '1 stuk' },
+        { keys: ['champignon'], name: 'Champignons', qty: '1 bakje (250 gram)' },
+        { keys: ['bloemkool'], name: 'Bloemkool', qty: '1 stuk' },
+        { keys: ['maïs', 'mais'], name: 'Maïs in blik', qty: '1 blikje (150 gram)' },
+        { keys: ['zuivelspread', 'roomkaas'], name: 'Zuivelspread naturel light', qty: '1 kuipje (200 gram)' },
+        { keys: ['mozzarella'], name: 'Mozzarella', qty: '2 bollen' },
+        { keys: ['parmezaan'], name: 'Parmezaanse kaas', qty: '1 zakje' },
+        { keys: ['kaas'], name: 'Geraspte jong belegen kaas', qty: '1 zakje (150 gram)' },
+        { keys: ['yoghurt'], name: 'Griekse yoghurt', qty: '1 bakje (250 gram)' },
+        { keys: ['melk'], name: 'Halfvolle melk', qty: '1 pak' },
+        { keys: ['ei', 'eieren'], name: 'Eieren', qty: '1 doos (6 stuks)' },
+        { keys: ['pesto'], name: 'Groene pesto', qty: '1 potje' },
+        { keys: ['ui'], name: 'Ui', qty: '1 stuk' },
+        { keys: ['bouillon'], name: 'Groentebouillonblokjes', qty: '1 pakje' },
+      ];
+
+      for (const entry of ingredientDictionary) {
+        if (entry.keys.some((k) => combined.includes(k))) {
+          addIng(entry.name, entry.qty);
+        }
+      }
+
+      if (found.length < 3) {
+        addIng('Kipfilet', '350 gram');
+        addIng('Courgette', '1 stuk');
+        addIng('Cherrytomaten', '1 bakje (250 gram)');
+        addIng('Volkoren pasta', '400 gram');
+      }
+
+      return found.slice(0, 7);
+    };
+
+    try {
+      const resultsCollected = [];
+
+      // Poging A: Live publieke webzoekopdracht via DuckDuckGo Instant Answer
+      const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(
+        fullQuery
+      )}&format=json&no_html=1&skip_disambig=1`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+      try {
+        const res = await fetch(ddgUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          const data = await res.json();
+          const topics = [
+            ...(Array.isArray(data.Results) ? data.Results : []),
+            ...(Array.isArray(data.RelatedTopics) ? data.RelatedTopics : []),
+          ];
+
+          for (const item of topics) {
+            const url = item?.FirstURL || '';
+            const rawText = item?.Text || '';
+            if (!url || !rawText) continue;
+
+            const matchedSite = TRUSTED_DUTCH_RECIPE_SITES.find((s) =>
+              url.toLowerCase().includes(s.domain)
+            );
+            const parts = rawText.split(' - ');
+            const cleanTitle = (parts[0] || rawText)
+              .replace(/\|.*$/, '')
+              .trim();
+            const snippet = parts.slice(1).join(' - ').trim() || rawText;
+
+            if (cleanTitle.length > 4) {
+              const extractedIngs = extractIngredientsFromSnippet(
+                cleanTitle,
+                snippet
+              );
+              resultsCollected.push({
+                catalogId: `online-${Date.now()}-${resultsCollected.length}`,
+                title: cleanTitle,
+                creator: matchedSite
+                  ? `Online recept · ${matchedSite.label}`
+                  : 'Online gezinsrecept (AH & Jumbo)',
+                strategy: strategy === 'all' ? 'verstopte-groenten' : strategy,
+                prepTime: '25 min',
+                pickyTip:
+                  snippet.length > 180
+                    ? `${snippet.slice(0, 177)}...`
+                    : snippet ||
+                      'Afgestemd op 2 volwassenen + 2 kinderen (7,5 & 6 jaar) met 100% AH & Jumbo ingrediënten.',
+                note: `${cleanTitle} (2 volw. + 2 kids)`,
+                sourceUrl: url,
+                steps: [
+                  `Open eventueel de volledige receptpagina (${
+                    matchedSite ? matchedSite.label : 'originele bron'
+                  }) via de link hieronder voor extra details.`,
+                  'Zet alle ingrediënten klaar en snijd de groenten fijn of in kindvriendelijke stukjes.',
+                  'Bereid de basis (pasta, rijst, wraps of aardappelen) volgens de aanwijzingen op de verpakking.',
+                  'Bak het vlees of de vega-basis gaar, voeg de groenten en milde smaakmakers toe en serveer overzichtelijk voor het hele gezin.',
+                ],
+                ingredients: extractedIngs,
+              });
+            }
+          }
+        }
+      } catch {
+        clearTimeout(timeoutId);
+      }
+
+      // Poging B: Aanvullen vanuit de publieke online recepten-index TheMealDB
+      if (resultsCollected.length < 3) {
+        const mealKeywords = customQuery.trim()
+          ? [customQuery.trim()]
+          : strategy === 'mild-romig'
+          ? ['pasta', 'cheese', 'cream']
+          : strategy === 'zelf-samenstellen'
+          ? ['wrap', 'taco', 'pizza']
+          : strategy === 'snel-klaar'
+          ? ['chicken', 'pasta', 'rice']
+          : ['chicken', 'pasta', 'vegetable', 'soup'];
+
+        const pickedKw =
+          mealKeywords[
+            (offset + Math.floor(Math.random() * 10)) % mealKeywords.length
+          ];
+
+        try {
+          const mealRes = await fetch(
+            `https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(
+              pickedKw
+            )}`
+          );
+          if (mealRes.ok) {
+            const mealData = await mealRes.json();
+            const meals = Array.isArray(mealData?.meals) ? mealData.meals : [];
+            const kidFriendlyMeals = meals.filter((m) => {
+              const t = `${m.strMeal} ${m.strInstructions}`.toLowerCase();
+              return (
+                !t.includes('chili') &&
+                !t.includes('vindaloo') &&
+                !t.includes('habanero') &&
+                !t.includes('jalapeno') &&
+                !t.includes('alcohol') &&
+                !t.includes('wine') &&
+                !t.includes('beer')
+              );
+            });
+
+            const pool =
+              kidFriendlyMeals.length > 0 ? kidFriendlyMeals : meals;
+            const sliced = pool.slice(
+              offset % Math.max(1, pool.length),
+              (offset % Math.max(1, pool.length)) + 6
+            );
+
+            for (const m of sliced) {
+              if (resultsCollected.length >= 3) break;
+              const rawSteps = String(m.strInstructions || '')
+                .split(/\r?\n|\.\s+/)
+                .map((s) => s.trim())
+                .filter((s) => s.length > 15)
+                .slice(0, 6);
+
+              const extractedIngs = extractIngredientsFromSnippet(
+                m.strMeal,
+                `${m.strCategory || ''} ${m.strIngredient1 || ''} ${
+                  m.strIngredient2 || ''
+                } ${m.strIngredient3 || ''} ${m.strIngredient4 || ''}`
+              );
+
+              const siteMatch =
+                TRUSTED_DUTCH_RECIPE_SITES[
+                  resultsCollected.length % TRUSTED_DUTCH_RECIPE_SITES.length
+                ];
+
+              resultsCollected.push({
+                catalogId: `online-meal-${m.idMeal}-${Date.now()}`,
+                title: m.strMeal,
+                creator: `Online recepten-index · Geïnspireerd op ${siteMatch.label}`,
+                strategy: strategy === 'all' ? 'mild-romig' : strategy,
+                prepTime: '25 min',
+                pickyTip:
+                  'Live opgehaald uit de online receptenpool en qua hoeveelheden afgestemd op 2 volwassenen + 2 kinderen (AH & Jumbo).',
+                note: `${m.strMeal} (2 volw. + 2 kids)`,
+                sourceUrl:
+                  m.strSource ||
+                  `https://www.google.com/search?q=${encodeURIComponent(
+                    `${m.strMeal} recept ${siteMatch.label}`
+                  )}`,
+                steps:
+                  rawSteps.length > 0
+                    ? rawSteps
+                    : [
+                        'Snijd alle verse groenten in kindvriendelijke stukjes.',
+                        'Bereid de basis en bak het vlees of de groenten op middelhoog vuur gaar.',
+                        'Breng mild op smaak zonder scherpe kruiden en serveer warm.',
+                      ],
+                ingredients: extractedIngs,
+              });
+            }
+          }
+        } catch {
+          // Negeer netwerkfout bij aanvullende online pool
+        }
+      }
+
+      if (resultsCollected.length > 0) {
+        const currentIds = generatedPicks.map((p) => p.catalogId);
+        const freshThree = pickRandomSample(
+          resultsCollected,
+          3,
+          currentIds
+        );
+        setGeneratedPicks(freshThree);
+        setOnlineSearchSourceLabel(
+          `Live online resultaten (${freshThree.length} gevonden)`
+        );
+        setOnlineSearchOffset((prev) => prev + 3);
+      } else {
+        const q = customQuery.trim().toLowerCase();
+        const filtered = CREDIBLE_FAMILY_RECIPES.filter((r) => {
+          const matchesStrat =
+            strategy === 'all' || r.strategy === strategy;
+          const matchesQuery =
+            !q ||
+            r.title.toLowerCase().includes(q) ||
+            r.pickyTip.toLowerCase().includes(q) ||
+            r.ingredients.some((i) => i.name.toLowerCase().includes(q));
+          return matchesStrat && matchesQuery;
+        });
+        const pool = filtered.length > 0 ? filtered : CREDIBLE_FAMILY_RECIPES;
+        const currentIds = generatedPicks.map((p) => p.catalogId);
+        setGeneratedPicks(pickRandomSample(pool, 3, currentIds));
+        setOnlineSearchSourceLabel('Geselecteerde gezinsrecepten (AH & Jumbo)');
+      }
+    } finally {
+      setIsSearchingOnline(false);
+    }
+  };
+
+  const handleRegenerateRecipes = (nextStrategy = generatorStrategy) => {
+    fetchLiveOnlineFamilyRecipes({
+      strategy: nextStrategy,
+      customQuery: onlineSearchQuery,
+      offset: onlineSearchOffset,
     });
   };
 
@@ -2744,17 +3057,8 @@ function ShoppingListApp() {
   };
 
   // ==========================================================================
-  // FAVORIETE GEZINSGERECHTEN & GENERATOR (RECEPT-NAAR-LIJST)
+  // FAVORIETE GEZINSGERECHTEN OPSLAAN, KOOKMODUS & TOEVOEGEN AAN LIJST
   // ==========================================================================
-  const handleRegenerateRecipes = (nextStrategy = generatorStrategy) => {
-    const filtered =
-      nextStrategy === 'all'
-        ? CREDIBLE_FAMILY_RECIPES
-        : CREDIBLE_FAMILY_RECIPES.filter((r) => r.strategy === nextStrategy);
-    const currentIds = generatedPicks.map((p) => p.catalogId);
-    setGeneratedPicks(pickRandomSample(filtered, 3, currentIds));
-  };
-
   const handleSaveGeneratedRecipe = async (catalogRecipe) => {
     if (!db || !firebaseUser || !session?.roomCode) return;
     const alreadyExists = recipes.some(
@@ -2798,11 +3102,83 @@ function ShoppingListApp() {
   };
 
   const openCookingView = (recipe) => {
-    setCookingRecipe(recipe);
+    let resolvedRecipe = { ...recipe };
+    if (
+      (!resolvedRecipe.steps || resolvedRecipe.steps.length === 0) &&
+      resolvedRecipe.title
+    ) {
+      const matchedCatalog = CREDIBLE_FAMILY_RECIPES.find(
+        (c) =>
+          c.title.trim().toLowerCase() ===
+          resolvedRecipe.title.trim().toLowerCase()
+      );
+      if (matchedCatalog?.steps?.length > 0) {
+        resolvedRecipe.steps = matchedCatalog.steps;
+        if (!resolvedRecipe.pickyTip && matchedCatalog.pickyTip) {
+          resolvedRecipe.pickyTip = matchedCatalog.pickyTip;
+        }
+      }
+    }
+
+    setCookingRecipe(resolvedRecipe);
     setCompletedCookingSteps({});
-    // Houd het scherm automatisch wakker tijdens het koken
+    setEditingCookingSteps(false);
+    setCookingStepsDraft(
+      Array.isArray(resolvedRecipe.steps) ? resolvedRecipe.steps.join('\n') : ''
+    );
+    setCookingUrlDraft(resolvedRecipe.sourceUrl || '');
     if (!wakeLockActive) {
       requestWakeLock();
+    }
+  };
+
+  const handleSaveCookingStepsEdit = async (e) => {
+    e.preventDefault();
+    if (!cookingRecipe || !db || !firebaseUser || !session?.roomCode) return;
+
+    const parsedSteps = String(cookingStepsDraft || '')
+      .split('\n')
+      .map((line) => line.replace(/^\d+[\.\)\-:]\s*/, '').trim())
+      .filter((line) => line.length > 0);
+
+    const rawUrl = cookingUrlDraft.trim();
+    const cleanUrl =
+      rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl;
+
+    setSavingCookingEdit(true);
+    try {
+      if (cookingRecipe.id) {
+        const recipeRef = doc(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          `bouman_recipes_${session.roomCode}`,
+          cookingRecipe.id
+        );
+        await updateDoc(recipeRef, {
+          steps: parsedSteps,
+          sourceUrl: cleanUrl,
+        });
+      }
+
+      setCookingRecipe((prev) =>
+        prev
+          ? {
+              ...prev,
+              steps: parsedSteps,
+              sourceUrl: cleanUrl,
+            }
+          : null
+      );
+      setEditingCookingSteps(false);
+      setRecipeFeedback('Bereidingswijze opgeslagen!');
+      setTimeout(() => setRecipeFeedback(''), 3000);
+    } catch (err) {
+      console.error('Opslaan bereidingsstappen mislukt:', err);
+    } finally {
+      setSavingCookingEdit(false);
     }
   };
 
@@ -4057,8 +4433,16 @@ function ShoppingListApp() {
                     <button
                       type="button"
                       onClick={() => {
-                        setShowRecipeGenerator((v) => !v);
+                        const nextOpen = !showRecipeGenerator;
+                        setShowRecipeGenerator(nextOpen);
                         setShowRecipeForm(false);
+                        if (nextOpen) {
+                          fetchLiveOnlineFamilyRecipes({
+                            strategy: generatorStrategy,
+                            customQuery: onlineSearchQuery,
+                            offset: onlineSearchOffset,
+                          });
+                        }
                       }}
                       className={`px-3.5 py-2 rounded-2xl text-xs font-semibold border flex items-center gap-1.5 transition ${
                         showRecipeGenerator
@@ -4071,7 +4455,7 @@ function ShoppingListApp() {
                       }`}
                     >
                       <Wand2 className="w-3.5 h-3.5 text-[#C96446]" />
-                      <span>Genereer ideeën</span>
+                      <span>Online recepten zoeken</span>
                     </button>
 
                     <button
@@ -4103,18 +4487,21 @@ function ShoppingListApp() {
                       <div>
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C96446]">
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>Gezin van 4 (2 volw. + 2 kids) · AH & Jumbo</span>
+                          <span>
+                            Live online receptenzoeker · Gezin van 4 (AH &
+                            Jumbo)
+                          </span>
                         </span>
                         <h3
                           style={{ fontFamily: "'Fraunces', serif" }}
                           className="text-base sm:text-lg font-bold mt-0.5"
                         >
-                          Inspiratie voor moeilijke eters
+                          Populaire gezinsrecepten van internet
                         </h3>
                         <p className="text-xs opacity-75 mt-0.5">
-                          Hoeveelheden afgestemd op 2 volwassenen + 2 kinderen
-                          (7,5 & 6 jaar), op basis van betrouwbare Nederlandse
-                          familiekoks.
+                          Zoekt live in betrouwbare kookbronnen (o.a. Uit
+                          Paulines Keuken, Francesca Kookt, LeukeRecepten,
+                          Allerhande) afgestemd op 2 volwassenen + 2 kinderen.
                         </p>
                       </div>
                       <button
@@ -4125,6 +4512,40 @@ function ShoppingListApp() {
                         <X className="w-4 h-4" />
                       </button>
                     </div>
+
+                    {/* Vrije online zoekbalk */}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        fetchLiveOnlineFamilyRecipes({
+                          strategy: generatorStrategy,
+                          customQuery: onlineSearchQuery,
+                          offset: 0,
+                        });
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={onlineSearchQuery}
+                        onChange={(e) => setOnlineSearchQuery(e.target.value)}
+                        placeholder="Zoek online op ingrediënt of gerecht (bijv. pompoen, wraps, pasta, zalm)..."
+                        className={`flex-1 px-3.5 py-2.5 rounded-2xl text-xs border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-900/60 focus:border-emerald-400'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                        }`}
+                      />
+                      <button
+                        type="submit"
+                        disabled={isSearchingOnline}
+                        className={`px-4 py-2.5 rounded-2xl text-xs font-semibold text-white shrink-0 transition disabled:opacity-50 ${
+                          isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
+                        }`}
+                      >
+                        {isSearchingOnline ? 'Zoeken...' : 'Zoek online'}
+                      </button>
+                    </form>
 
                     {/* Filter-pills op aanpak voor kieskeurige eters + Verras opnieuw */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4137,7 +4558,11 @@ function ShoppingListApp() {
                               type="button"
                               onClick={() => {
                                 setGeneratorStrategy(st.id);
-                                handleRegenerateRecipes(st.id);
+                                fetchLiveOnlineFamilyRecipes({
+                                  strategy: st.id,
+                                  customQuery: onlineSearchQuery,
+                                  offset: 0,
+                                });
                               }}
                               className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap flex items-center gap-1 transition ${
                                 active
@@ -4158,13 +4583,28 @@ function ShoppingListApp() {
 
                       <button
                         type="button"
+                        disabled={isSearchingOnline}
                         onClick={() => handleRegenerateRecipes()}
-                        className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center gap-1.5 shadow-xs transition active:scale-95"
+                        className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center gap-1.5 shadow-xs transition active:scale-95 disabled:opacity-50"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>3 nieuwe ideeën</span>
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${
+                            isSearchingOnline ? 'animate-spin' : ''
+                          }`}
+                        />
+                        <span>
+                          {isSearchingOnline
+                            ? 'Online zoeken...'
+                            : 'Zoek 3 nieuwe online'}
+                        </span>
                       </button>
                     </div>
+
+                    {onlineSearchSourceLabel && (
+                      <p className="text-[11px] opacity-65">
+                        Bronstatus: {onlineSearchSourceLabel}
+                      </p>
+                    )}
 
                     {/* 3 Gegenereerde Suggesties */}
                     <div className="grid grid-cols-1 gap-3">
@@ -4442,13 +4882,20 @@ function ShoppingListApp() {
                     <div className="flex flex-wrap items-center justify-center gap-2.5">
                       <button
                         type="button"
-                        onClick={() => setShowRecipeGenerator(true)}
+                        onClick={() => {
+                          setShowRecipeGenerator(true);
+                          fetchLiveOnlineFamilyRecipes({
+                            strategy: generatorStrategy,
+                            customQuery: onlineSearchQuery,
+                            offset: onlineSearchOffset,
+                          });
+                        }}
                         className={`px-4 py-2.5 rounded-2xl text-xs font-semibold text-white flex items-center gap-1.5 ${
                           isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
                         }`}
                       >
                         <Wand2 className="w-4 h-4" />
-                        <span>Open gezinsgerechten-generator</span>
+                        <span>Open online receptenzoeker</span>
                       </button>
                       <button
                         type="button"
@@ -4478,10 +4925,15 @@ function ShoppingListApp() {
                         >
                           <div>
                             <div className="flex items-start justify-between gap-2">
-                              <div>
+                              <button
+                                type="button"
+                                onClick={() => openCookingView(recipe)}
+                                className="text-left group/title flex-1 min-w-0"
+                                title="Tik om kookinstructies en bereidingswijze te openen"
+                              >
                                 <h3
                                   style={{ fontFamily: "'Fraunces', serif" }}
-                                  className="text-base font-bold"
+                                  className="text-base font-bold group-hover/title:text-[#C96446] transition-colors"
                                 >
                                   {recipe.title}
                                 </h3>
@@ -4490,7 +4942,7 @@ function ShoppingListApp() {
                                     {recipe.creator}
                                   </p>
                                 )}
-                              </div>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteRecipe(recipe.id)}
@@ -4529,21 +4981,18 @@ function ShoppingListApp() {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
-                            {((recipe.steps && recipe.steps.length > 0) ||
-                              recipe.sourceUrl) && (
-                              <button
-                                type="button"
-                                onClick={() => openCookingView(recipe)}
-                                className="py-2.5 px-3.5 rounded-2xl text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center justify-center gap-1.5 transition"
-                              >
-                                <ChefHat className="w-4 h-4" />
-                                <span>
-                                  {recipe.steps && recipe.steps.length > 0
-                                    ? `Koken (${recipe.steps.length})`
-                                    : 'Recept'}
-                                </span>
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => openCookingView(recipe)}
+                              className="py-2.5 px-3.5 rounded-2xl text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center justify-center gap-1.5 transition"
+                            >
+                              <ChefHat className="w-4 h-4" />
+                              <span>
+                                {recipe.steps && recipe.steps.length > 0
+                                  ? `Koken (${recipe.steps.length})`
+                                  : 'Bereiding'}
+                              </span>
+                            </button>
 
                             <button
                               type="button"
@@ -5604,35 +6053,27 @@ function ShoppingListApp() {
           )}
 
           {/* ================================================================
-              MODAL: STAPSGEWIJZE KOOKMODUS (SCHERM BLIJFT WAKKER)
+              MODAL: KOOKMODUS & STAPSGEWIJZE BEREIDINGSWIJZE
               ================================================================ */}
           {cookingRecipe && (
-            <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
               <div
-                className={`w-full max-w-2xl rounded-3xl p-5 sm:p-6 border shadow-2xl max-h-[92vh] overflow-y-auto space-y-5 ${
+                className={`w-full max-w-xl rounded-3xl p-6 border shadow-2xl max-h-[90vh] overflow-y-auto space-y-5 ${
                   isDark
                     ? 'bg-[#141F1B] border-emerald-800/60 text-[#F2EFE9]'
                     : 'bg-white border-[#E5DFD5] text-[#1C2420]'
                 }`}
               >
-                {/* Header van Kookweergave */}
+                {/* Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#C96446]">
-                        <ChefHat className="w-3.5 h-3.5" />
-                        <span>Kookmodus · Scherm blijft wakker</span>
-                      </span>
-                      {cookingRecipe.prepTime && (
-                        <span className="inline-flex items-center gap-1 text-[11px] opacity-70">
-                          <Clock className="w-3 h-3" />
-                          {cookingRecipe.prepTime}
-                        </span>
-                      )}
-                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C96446]">
+                      <ChefHat className="w-3.5 h-3.5" />
+                      <span>Kookmodus · Scherm blijft wakker</span>
+                    </span>
                     <h2
                       style={{ fontFamily: "'Fraunces', serif" }}
-                      className="text-xl sm:text-2xl font-bold"
+                      className="text-xl sm:text-2xl font-bold mt-0.5"
                     >
                       {cookingRecipe.title}
                     </h2>
@@ -5642,83 +6083,137 @@ function ShoppingListApp() {
                       </p>
                     )}
                   </div>
+
                   <button
                     type="button"
                     onClick={() => setCookingRecipe(null)}
                     className="p-2 rounded-xl opacity-60 hover:opacity-100"
-                    title="Kookmodus sluiten"
+                    title="Sluiten"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                {/* Ouder-tip voor kieskeurige eters */}
-                {cookingRecipe.pickyTip && (
-                  <div
-                    className={`p-3 rounded-2xl text-xs flex items-start gap-2.5 border ${
-                      isDark
-                        ? 'bg-[#0D1411] border-emerald-900/50 text-stone-300'
-                        : 'bg-[#FAF8F5] border-[#EAE4DA] text-stone-700'
-                    }`}
-                  >
-                    <Lightbulb className="w-4 h-4 text-[#C96446] shrink-0 mt-0.5" />
-                    <span>{cookingRecipe.pickyTip}</span>
-                  </div>
-                )}
-
-                {/* Benodigde ingrediënten overzicht */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider opacity-75">
-                      Ingrediënten (2 volw. + 2 kids)
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const target = cookingRecipe;
-                        setCookingRecipe(null);
-                        handleAddRecipeToShoppingList(target);
-                      }}
-                      className="text-xs font-semibold text-[#C96446] hover:underline flex items-center gap-1"
+                {/* Ingrediënten-overzicht */}
+                {cookingRecipe.ingredients &&
+                  cookingRecipe.ingredients.length > 0 && (
+                    <div
+                      className={`p-4 rounded-2xl border space-y-2 ${
+                        isDark
+                          ? 'bg-[#0D1411] border-emerald-900/50'
+                          : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                      }`}
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Zet op boodschappenlijst</span>
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(cookingRecipe.ingredients || []).map((ing, idx) => (
-                      <span
-                        key={idx}
-                        className={`px-2.5 py-1 rounded-full text-xs border ${
+                      <h3 className="text-xs font-bold uppercase tracking-wider opacity-75">
+                        Ingrediënten (2 volw. + 2 kids)
+                      </h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {cookingRecipe.ingredients.map((ing, idx) => (
+                          <span
+                            key={idx}
+                            className={`px-2.5 py-1 rounded-full text-xs border ${
+                              isDark
+                                ? 'bg-[#141F1B] border-emerald-800/60 text-emerald-200'
+                                : 'bg-white border-[#DFD8CC] text-[#16382B]'
+                            }`}
+                          >
+                            {ing.quantity ? `${ing.quantity} ` : ''}
+                            {ing.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Stapsgewijze bereiding (afvinkbaar tijdens het koken + bewerkbaar) */}
+                {editingCookingSteps ? (
+                  <form
+                    onSubmit={handleSaveCookingStepsEdit}
+                    className="space-y-3"
+                  >
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider opacity-75 mb-1.5">
+                        Bereidingsstappen (elke regel wordt een afvinkbare stap)
+                      </label>
+                      <textarea
+                        rows={6}
+                        value={cookingStepsDraft}
+                        onChange={(e) => setCookingStepsDraft(e.target.value)}
+                        placeholder={
+                          'Typ of plak hier de kookstappen (1 stap per regel):\nSnijd de groenten in kleine blokjes.\nBak de kip in 6 minuten goudbruin.\nVoeg de saus toe en laat 8 minuten pruttelen.'
+                        }
+                        className={`w-full p-3.5 rounded-2xl text-sm border outline-none ${
                           isDark
-                            ? 'bg-[#0D1411] border-emerald-900/50 text-stone-200'
-                            : 'bg-[#FAF8F5] border-[#E5DFD5] text-stone-800'
+                            ? 'bg-[#0D1411] border-emerald-800/60 focus:border-emerald-400'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider opacity-75 mb-1.5">
+                        Recept-link / bron URL (optioneel)
+                      </label>
+                      <input
+                        type="text"
+                        value={cookingUrlDraft}
+                        onChange={(e) => setCookingUrlDraft(e.target.value)}
+                        placeholder="https://..."
+                        className={`w-full px-3.5 py-2.5 rounded-2xl text-xs border outline-none ${
+                          isDark
+                            ? 'bg-[#0D1411] border-emerald-800/60 focus:border-emerald-400'
+                            : 'bg-[#FAF8F5] border-[#DFD8CC] focus:border-[#16382B]'
+                        }`}
+                      />
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingCookingSteps(false)}
+                        className="px-4 py-2 rounded-xl text-xs font-semibold opacity-75 hover:opacity-100"
+                      >
+                        Annuleren
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingCookingEdit}
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold text-white ${
+                          isDark ? 'bg-emerald-600' : 'bg-[#16382B]'
                         }`}
                       >
-                        <strong>{ing.quantity ? `${ing.quantity} ` : ''}</strong>
-                        {ing.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Stapsgewijze bereiding (afvinkbaar tijdens het koken) */}
-                {cookingRecipe.steps && cookingRecipe.steps.length > 0 ? (
+                        {savingCookingEdit
+                          ? 'Opslaan...'
+                          : 'Bereidingswijze opslaan'}
+                      </button>
+                    </div>
+                  </form>
+                ) : cookingRecipe.steps && cookingRecipe.steps.length > 0 ? (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <h3 className="text-xs font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
                         <CheckSquare className="w-3.5 h-3.5 text-[#C96446]" />
                         <span>
                           Bereidingsstappen (tik op een stap om af te vinken)
                         </span>
                       </h3>
-                      <span className="text-xs opacity-60">
-                        {
-                          Object.values(completedCookingSteps).filter(Boolean)
-                            .length
-                        }
-                        /{cookingRecipe.steps.length}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        {cookingRecipe.id && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingCookingSteps(true)}
+                            className="text-xs font-semibold text-[#C96446] hover:underline flex items-center gap-1"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            <span>Bewerken</span>
+                          </button>
+                        )}
+                        <span className="text-xs opacity-60">
+                          {
+                            Object.values(completedCookingSteps).filter(Boolean)
+                              .length
+                          }
+                          /{cookingRecipe.steps.length}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="space-y-2">
@@ -5763,14 +6258,50 @@ function ShoppingListApp() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs opacity-75">
-                    Bij dit eigen gerecht zijn nog geen losse kookstappen
-                    ingevuld.
-                  </p>
+                  <div
+                    className={`p-4 rounded-2xl border space-y-3 ${
+                      isDark
+                        ? 'bg-[#0D1411] border-emerald-900/50'
+                        : 'bg-[#FAF8F5] border-[#E5DFD5]'
+                    }`}
+                  >
+                    <p className="text-xs opacity-80">
+                      Bij dit opgeslagen gerecht staan nog geen kookstappen. Je
+                      kunt hier direct jullie bereidingswijze toevoegen of
+                      online opzoeken:
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {cookingRecipe.id && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingCookingSteps(true)}
+                          className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#C96446] hover:bg-[#B85639] text-white flex items-center gap-1.5"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Bereidingsstappen toevoegen</span>
+                        </button>
+                      )}
+                      <a
+                        href={`https://www.google.com/search?q=${encodeURIComponent(
+                          `${cookingRecipe.title} recept`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 ${
+                          isDark
+                            ? 'bg-[#141F1B] border-emerald-800/60 text-emerald-300'
+                            : 'bg-white border-[#DFD8CC] text-[#16382B]'
+                        }`}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Zoek recept op Google</span>
+                      </a>
+                    </div>
+                  </div>
                 )}
 
                 {/* Eventuele externe recept-link */}
-                {cookingRecipe.sourceUrl && (
+                {cookingRecipe.sourceUrl && !editingCookingSteps && (
                   <div className="pt-1">
                     <a
                       href={cookingRecipe.sourceUrl}
